@@ -14,3 +14,15 @@ export interface Product {
   priceCents: number;
   stock: number;
 }
+
+/** 公开账户字段。密码摘要只用于服务端认证。 */
+export interface PublicUser {
+  id: string;
+  email: string;
+}
+
+/** 注册和登录返回相同形状，前端只需维护一种会话状态。 */
+export interface AuthSession {
+  accessToken: string;
+  user: PublicUser;
+}

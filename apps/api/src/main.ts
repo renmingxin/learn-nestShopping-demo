@@ -2,6 +2,7 @@
 import 'reflect-metadata';
 import { loadEnvFile } from 'node:process';
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
 
 /** 统一挂载 /api，使浏览器在开发和容器环境始终使用同一组路径。 */
@@ -15,6 +16,13 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
+  // HTTP 输入在运行时才出现。未知字段使请求失败，并避免错误响应回显输入值。
+  app.useGlobalPipes(new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    validationError: { target: false, value: false },
+  }));
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');
 }

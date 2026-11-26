@@ -1,0 +1,70 @@
+/** 用同一个 Ant Design 表单展示注册与登录，共享错误和提交状态。 */
+import { Alert, Button, Form, Input, Modal, Segmented } from 'antd';
+import { useState } from 'react';
+import type { AuthSession } from '@shop/contracts';
+import { apiRequest } from './api';
+
+type Mode = 'login' | 'register';
+interface Credentials {
+  email: string;
+  password: string;
+}
+interface Props {
+  onComplete: (session: AuthSession) => void;
+  onClose: () => void;
+}
+
+/** 登录成功后向应用壳交付会话；弹窗保持为表单专用的 UI。 */
+export function AuthDialog({ onComplete, onClose }: Props) {
+  const [mode, setMode] = useState<Mode>('login');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [form] = Form.useForm<Credentials>();
+  const signingUp = mode === 'register';
+
+  /** 等待后端确认身份，再交给应用壳更新登录态。 */
+  async function submit(values: Credentials) {
+    setBusy(true);
+    setError('');
+    try {
+      const session = await apiRequest<AuthSession>('/auth/' + mode, {
+        method: 'POST', body: JSON.stringify(values),
+      });
+      onComplete(session);
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 切换用途时清理密码和校验错误，浏览器按新的 autocomplete 提示填充。 */
+  function changeMode(next: Mode) {
+    setMode(next);
+    form.resetFields();
+    setError('');
+  }
+
+  return (
+    <Modal open title={signingUp ? '注册账号' : '登录账号'} onCancel={onClose}
+      closable={!busy} keyboard={!busy} mask={{ closable: false }} footer={null}>
+      <Segmented value={mode} onChange={changeMode} disabled={busy}
+        aria-label="账号操作" options={[{ label: '登录', value: 'login' }, { label: '注册', value: 'register' }]} />
+      {error && <Alert className="form-alert" type="error" title={error} showIcon />}
+      <Form className="stack-form" form={form} name={'account-' + mode} layout="vertical"
+        validateTrigger="onBlur" onFinish={submit} scrollToFirstError={{ focus: true }}>
+        <Form.Item label="邮箱" name="email"
+          rules={[{ required: true, message: '请输入邮箱。' }, { type: 'email', message: '请输入有效的邮箱。' }]}>
+          <Input type="email" autoComplete="username" spellCheck={false} />
+        </Form.Item>
+        <Form.Item label="密码" name="password" extra={signingUp ? '使用 12 至 128 个字符。' : undefined}
+          rules={[{ required: true, min: 12, max: 128, message: '请输入 12 至 128 个字符的密码。' }]}>
+          <Input.Password autoComplete={signingUp ? 'new-password' : 'current-password'} maxLength={128} />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={busy}>
+          {signingUp ? '创建账号' : '登录'}
+        </Button>
+      </Form>
+    </Modal>
+  );
+}

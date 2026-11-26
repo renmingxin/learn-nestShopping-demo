@@ -24,6 +24,8 @@ pnpm dev
 | NestJS API | http://127.0.0.1:3000 | `Invoke-RestMethod http://127.0.0.1:3000/api/products` 返回种子商品 |
 | Vite 前端 | http://127.0.0.1:5173 | 可以浏览目录和打开商品详情 |
 
+已有 `apps/api/.env` 时合并 `JWT_SECRET`。登录令牌保存在页面内存中，刷新后可重新登录。
+
 开发进程停止用 Ctrl+C。数据库可用 `docker compose stop db` 停止，重新运行 `docker compose up -d --wait db` 会复用数据卷。也可以用两个终端分别运行 `pnpm dev:api` 和 `pnpm dev:web`。
 
 ## 切换标签时保留练习数据

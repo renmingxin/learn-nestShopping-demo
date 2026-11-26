@@ -4,9 +4,14 @@ interface ErrorBody {
 }
 
 /** fetch 只有网络故障才 reject，HTTP 状态需显式检查。 */
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  { accessToken, ...init }: RequestInit & { accessToken?: string } = {},
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
+  // 调用受保护的接口时才添加令牌，公开目录仍然可匿名访问。
+  if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
   const response = await fetch('/api' + path, { ...init, headers });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ErrorBody;
