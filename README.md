@@ -1,0 +1,64 @@
+# 拾物商店
+
+一个用真实购物流程学习 NestJS 的 TypeScript 全栈项目。打开阶段文档时，可以切换到对应的 Git 标签，运行该阶段的代码。
+
+## 技术栈
+
+| 层 | 技术 |
+| --- | --- |
+| 工作区 | pnpm Workspace，Node.js 26 LTS |
+| 前端 | React、TypeScript、Vite、Ant Design |
+| 后端 | NestJS、TypeScript、Express |
+| 接口契约 | `@shop/contracts` 共享 TypeScript 类型 |
+
+## 目录与端口
+
+| 目录 | 职责 | 开发端口 |
+| --- | --- | --- |
+| `apps/web` | 页面、用户交互、请求 API | 5173 |
+| `apps/api` | HTTP 路由、应用配置 | 3000 |
+| `packages/contracts` | 对外响应的类型 | — |
+
+## 分阶段学习路线
+
+| 阶段 | 主题 | 新概念 | 可运行效果 | 标签 |
+| --- | --- | --- | --- | --- |
+| 0 | [工程与 HTTP](docs/stage-00-foundation.md) | Workspace、Nest 路由、Vite 代理 | 页面检查 API 连通性 | `stage-0` |
+<!-- stage-table -->
+
+### 推荐阅读顺序
+
+| 顺序 | 操作 | 入口 |
+| --- | --- | --- |
+| 1 | 把应用跑起来 | [启动指南](docs/03-startup-guide.md) |
+| 2 | 按标签启动、验证和修改 | 上面的阶段表 |
+| 3 | 整理各模块如何串起来 | 每阶段的「新引入的概念」 |
+
+第一次先从一次可观察的请求开始，再沿阶段文档跟进后端代码。
+
+## 如何运行
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+打开 [拾物商店](http://127.0.0.1:5173)，点击「检查后端连接」。
+
+## 按阶段切换
+
+```powershell
+git tag --list 'stage-*'
+git switch --detach stage-0
+pnpm install --frozen-lockfile
+git switch main
+```
+
+切换之前先保存自己的改动。每次切换后用当前标签的锁文件同步依赖；返回主分支后也执行同一条安装命令。
+
+## 文档索引
+
+- [重启后的启动顺序与排错](docs/03-startup-guide.md)
+<!-- overview-links -->
+- [阶段 0 · 工程与 HTTP](docs/stage-00-foundation.md)
+<!-- stage-links -->

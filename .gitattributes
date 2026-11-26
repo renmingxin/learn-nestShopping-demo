@@ -1,0 +1,2 @@
+# LF 保证 Docker 和 Windows 本地检出的文本使用相同换行。
+* text=auto eol=lf

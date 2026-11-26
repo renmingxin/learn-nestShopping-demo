@@ -1,0 +1,15 @@
+{
+  // 从 npm 脚本启动源代码映射调试，断点可以直接打在 TypeScript 上。
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "调试 NestJS（先构建）",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/api/dist/main.js",
+      "cwd": "${workspaceFolder}/apps/api",
+      "outFiles": ["${workspaceFolder}/apps/api/dist/**/*.js"],
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

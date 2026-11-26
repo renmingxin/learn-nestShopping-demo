@@ -1,0 +1,19 @@
+# 编译产物和依赖由锁文件与构建命令恢复。
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# 凭证和工具临时文件属于本地环境。
+.env
+.env.local
+.env.*.local
+*.log
+.idea/
+.vscode/*
+!.vscode/launch.json
+.DS_Store
+Thumbs.db
+.workbuddy/

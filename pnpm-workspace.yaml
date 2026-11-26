@@ -1,0 +1,14 @@
+# 工作区让两个独立应用共享一套依赖解析和锁文件。
+packages:
+  - apps/*
+  - packages/*
+
+# 安装阶段就检查框架插件的 peer 版本组合。
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.6.2'
+  - '@nestjs/core@12.6.2'
+  - '@nestjs/platform-express@12.6.2'
+  - '@types/node@26.6.11'
+  - '@types/react@19.3.3'
+
+strictPeerDependencies: true
