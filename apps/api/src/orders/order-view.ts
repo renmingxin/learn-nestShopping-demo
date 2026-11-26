@@ -18,6 +18,7 @@ export function toOrderView(row: OrderWithItems): Order {
     phone: row.phone,
     address: row.address,
     createdAt: row.createdAt.toISOString(),
+    paidAt: row.paidAt?.toISOString() ?? null,
     items: row.items.map(({ productId, productName, priceCents, quantity }) => ({
       productId, productName, priceCents, quantity,
     })),

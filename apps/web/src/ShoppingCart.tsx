@@ -8,11 +8,12 @@ import { useCart } from './useCart';
 
 interface Props {
   accessToken: string;
+  onShowOrders: () => void;
   children: (add: (product: Product) => void) => ReactNode;
 }
 
 /** 把目录排版交给子组件，同时让目录详情和抽屉共同操作一份购物车。 */
-export function ShoppingCart({ accessToken, children }: Props) {
+export function ShoppingCart({ accessToken, children, onShowOrders }: Props) {
   const cart = useCart(accessToken);
   const [open, setOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
@@ -40,6 +41,12 @@ export function ShoppingCart({ accessToken, children }: Props) {
   }
 
   const items = cart.data?.items ?? [];
+  /** 下单成功后先关闭结账抽屉，再让应用壳显示订单。 */
+  function showOrders() {
+    setOpen(false);
+    onShowOrders();
+  }
+
   const canCheckout = items.length > 0 && items.every((item) => item.active && item.stock >= item.quantity);
   const count = items.reduce((total, item) => total + item.quantity, 0);
 
@@ -59,8 +66,11 @@ export function ShoppingCart({ accessToken, children }: Props) {
         )}>
         {cart.error && <Alert type="error" title={cart.error} showIcon />}
         {order ? (
-          <Alert type="success" showIcon title="订单已创建"
-            description={'订单号 ' + order.id + '，待支付 ' + money(order.totalCents)} />
+          <>
+            <Alert type="success" showIcon title="订单已创建"
+              description={'订单号 ' + order.id + '，待支付 ' + money(order.totalCents)} />
+            <Button type="primary" className="add-product" onClick={showOrders}>查看我的订单</Button>
+          </>
         ) : checkingOut ? (
           <CheckoutForm accessToken={accessToken} estimate={cart.data?.totalCents ?? 0}
             onOrdered={orderCreated} onBack={() => setCheckingOut(false)} />

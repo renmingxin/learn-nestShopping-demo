@@ -46,9 +46,11 @@ model CartItem {
   @@id([userId, productId])
 }
 
-/// 新订单创建后等待支付。
+/// 订单状态从待支付进入两个终态之一。
 enum OrderStatus {
   PENDING_PAYMENT
+  PAID
+  CANCELLED
 }
 
 /// 订单保存用户、收货快照与该用户范围内唯一的结账键。
@@ -56,6 +58,7 @@ model Order {
   id         String      @id @default(cuid())
   userId     String
   requestId  String
+  paidAt     DateTime?
   status     OrderStatus @default(PENDING_PAYMENT)
   totalCents Int
   recipient  String
@@ -66,6 +69,7 @@ model Order {
   items      OrderItem[]
 
   @@unique([userId, requestId])
+  @@index([userId, createdAt])
 }
 
 /// 明细保存下单时的商品名称、单价与数量。

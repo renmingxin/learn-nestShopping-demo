@@ -51,14 +51,22 @@ export interface OrderLine {
   quantity: number;
 }
 
-/** 订单日期使用 ISO 字符串，浏览器可按本地时区显示。 */
-export interface Order {
+/** 待支付是初始状态。支付和取消分别进入自己的终态。 */
+export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'CANCELLED';
+
+/** 列表摘要不含配送资料和订单行。 */
+export interface OrderSummary {
   id: string;
-  status: 'PENDING_PAYMENT';
+  status: OrderStatus;
   totalCents: number;
+  createdAt: string;
+}
+
+/** 订单日期使用 ISO 字符串，浏览器可按本地时区显示。 */
+export interface Order extends OrderSummary {
   recipient: string;
   phone: string;
   address: string;
-  createdAt: string;
+  paidAt: string | null;
   items: OrderLine[];
 }

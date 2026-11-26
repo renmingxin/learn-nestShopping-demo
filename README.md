@@ -30,6 +30,7 @@
 | 2 | [注册与认证](docs/stage-02-auth.md) | ValidationPipe、scrypt、JWT、Guard | 注册登录和访问受保护接口 | `stage-2` |
 | 3 | [购物车](docs/stage-03-cart.md) | 关系、联合主键、用户隔离 | 改变数量或移除个人购物车条目 | `stage-3` |
 | 4 | [结账与数据库事务](docs/stage-04-checkout.md) | 整数金额、快照、可串行化事务、幂等键 | 下单扣库，重复提交复用订单 | `stage-4` |
+| 5 | [模拟支付与订单状态](docs/stage-05-order-lifecycle.md) | 状态转换、所有权、库存回补 | 查看订单、支付或取消 | `stage-5` |
 <!-- stage-table -->
 
 ### 推荐阅读顺序
@@ -76,4 +77,5 @@ git switch main
 - [阶段 2 · 注册与认证](docs/stage-02-auth.md)
 - [阶段 3 · 购物车](docs/stage-03-cart.md)
 - [阶段 4 · 结账与数据库事务](docs/stage-04-checkout.md)
+- [阶段 5 · 模拟支付与订单状态](docs/stage-05-order-lifecycle.md)
 <!-- stage-links -->

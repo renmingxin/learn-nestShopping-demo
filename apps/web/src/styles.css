@@ -52,6 +52,10 @@ h1, h2, h3, p { margin-block-start: 0; }
 .cart-actions { display: flex; align-items: center; gap: .5rem; margin-block-start: .75rem; }
 .form-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .add-product { margin-block-start: 1rem; }
+.order-detail > * + * { margin-block-start: 1rem; }
+.order-detail dl { overflow-wrap: anywhere; }
+.order-detail dt { color: #53635c; margin-block-start: .65rem; }
+.order-detail dd { margin: 0; }
 .detail > p { margin-block: 1rem; }
 .detail .product-photo { border-radius: .5rem; }
 @media (max-width: 42rem) {

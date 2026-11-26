@@ -1,6 +1,6 @@
 /** 订单服务组织并发安全的结账工作流。库存、订单和购物车通过同一事务提交。 */
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import type { Order } from '@shop/contracts';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Order, OrderSummary } from '@shop/contracts';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../db/prisma.service.js';
 import { serializable } from '../db/transaction.js';
@@ -57,6 +57,53 @@ export class OrdersService {
       }
       throw error;
     }
+  }
+
+
+  /** 索引按 userId 和时间筛选，列表只投影摘要字段。 */
+  async list(userId: string): Promise<OrderSummary[]> {
+    const rows = await this.db.order.findMany({
+      where: { userId },
+      select: { id: true, status: true, totalCents: true, createdAt: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 50,
+    });
+    return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+  }
+
+  /** 将所有权放进查询条件，其他账号的 ID 也得到同样的 404。 */
+  async detail(userId: string, id: string): Promise<Order> {
+    const row = await this.db.order.findUnique({ where: { id, userId }, include: orderItems });
+    if (!row) throw new NotFoundException('订单不存在。');
+    return toOrderView(row);
+  }
+
+  /** 支付和取消竞争同一初始状态，取消时库存与状态必须同时提交。 */
+  async transition(userId: string, id: string, target: 'PAID' | 'CANCELLED'): Promise<Order> {
+    return serializable(this.db, async (tx) => {
+      const where = { id, userId };
+      const current = await tx.order.findUnique({ where, include: orderItems });
+      if (!current) throw new NotFoundException('订单不存在。');
+      if (current.status === target) return toOrderView(current);
+
+      // 单条有条件更新决定胜负；已支付或已取消的订单不会再次执行副作用。
+      const changed = await tx.order.updateMany({
+        where: { ...where, status: 'PENDING_PAYMENT' },
+        data: { status: target, paidAt: target === 'PAID' ? new Date() : null },
+      });
+      if (changed.count !== 1) throw new ConflictException('订单状态已变化，请刷新后查看。');
+
+      if (target === 'CANCELLED') {
+        for (const item of current.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+      const result = await tx.order.findUniqueOrThrow({ where, include: orderItems });
+      return toOrderView(result);
+    });
   }
 
   /** 同一个重试键只代表一次表单意图，修改收件信息时由调用者生成新键。 */
