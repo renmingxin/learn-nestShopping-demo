@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { AuthSession } from '@shop/contracts';
 import { AuthDialog } from './AuthDialog';
 import { Catalog } from './Catalog';
+import { ShoppingCart } from './ShoppingCart';
 
 /** 令牌在当前页面生命周期内复用。刷新页面后重新登录。 */
 export function App() {
@@ -34,7 +35,13 @@ export function App() {
           </nav>
         </div>
       </header>
-      <main className="shell"><Catalog /></main>
+      <main className="shell">
+        {session ? (
+          <ShoppingCart key={session.accessToken} accessToken={session.accessToken}>
+            {(add) => <Catalog onAdd={add} />}
+          </ShoppingCart>
+        ) : <Catalog onAdd={() => setAuthOpen(true)} />}
+      </main>
       {authOpen && <AuthDialog onComplete={completeAuth} onClose={() => setAuthOpen(false)} />}
     </>
   );

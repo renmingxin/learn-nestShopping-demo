@@ -21,7 +21,7 @@ function ProductPhoto({ product }: { product: Product }) {
 }
 
 /** 目录页展示列表和详情，让两个 HTTP 请求都能在 Network 面板看到。 */
-export function Catalog() {
+export function Catalog({ onAdd }: { onAdd: (product: Product) => void }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,6 +55,12 @@ export function Catalog() {
     } finally {
       setOpening('');
     }
+  }
+
+  /** 关闭详情后再打开下一步界面，避免两层弹窗竞争焦点。 */
+  function addSelected(product: Product) {
+    setSelected(undefined);
+    onAdd(product);
   }
 
   const categories = [...new Set(products.map((product) => product.category))];
@@ -111,6 +117,8 @@ export function Catalog() {
               <strong>{money(selected.priceCents)}</strong>
               <Tag>{selected.stock ? '库存 ' + selected.stock + ' 件' : '暂时售罄'}</Tag>
             </div>
+            <Button type="primary" className="add-product" disabled={selected.stock === 0}
+              onClick={() => addSelected(selected)}>加入购物车</Button>
           </div>
         )}
       </Modal>

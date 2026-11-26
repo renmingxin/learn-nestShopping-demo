@@ -28,6 +28,7 @@
 | 0 | [工程与 HTTP](docs/stage-00-foundation.md) | Workspace、Nest 路由、Vite 代理 | 页面检查 API 连通性 | `stage-0` |
 | 1 | [商品与数据库](docs/stage-01-catalog.md) | Schema、迁移、种子数据 | 从 PostgreSQL 浏览商品和详情 | `stage-1` |
 | 2 | [注册与认证](docs/stage-02-auth.md) | ValidationPipe、scrypt、JWT、Guard | 注册登录和访问受保护接口 | `stage-2` |
+| 3 | [购物车](docs/stage-03-cart.md) | 关系、联合主键、用户隔离 | 改变数量或移除个人购物车条目 | `stage-3` |
 <!-- stage-table -->
 
 ### 推荐阅读顺序
@@ -72,4 +73,5 @@ git switch main
 - [阶段 0 · 工程与 HTTP](docs/stage-00-foundation.md)
 - [阶段 1 · 商品与数据库](docs/stage-01-catalog.md)
 - [阶段 2 · 注册与认证](docs/stage-02-auth.md)
+- [阶段 3 · 购物车](docs/stage-03-cart.md)
 <!-- stage-links -->

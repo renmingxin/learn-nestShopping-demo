@@ -26,3 +26,19 @@ export interface AuthSession {
   accessToken: string;
   user: PublicUser;
 }
+
+/** 当前商品的购买信息和已选数量。 */
+export interface CartLine {
+  productId: string;
+  name: string;
+  priceCents: number;
+  active: boolean;
+  stock: number;
+  quantity: number;
+}
+
+/** 小计是预估值，取决于获取购物车时的商品价格。 */
+export interface Cart {
+  items: CartLine[];
+  totalCents: number;
+}

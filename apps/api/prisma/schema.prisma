@@ -20,6 +20,7 @@ model Product {
   priceCents  Int
   stock       Int
   active      Boolean @default(true)
+  cartItems   CartItem[]
 }
 
 /// 账户只保存密码派生结果。邮箱格式由 DTO 标准化，再交给数据库做唯一校验。
@@ -28,4 +29,16 @@ model User {
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+  cartItems    CartItem[]
+}
+
+/// 每位用户与每件商品最多关联一条购物车记录。
+model CartItem {
+  userId    String
+  productId String
+  quantity  Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([userId, productId])
 }
