@@ -50,6 +50,8 @@ h1, h2, h3, p { margin-block-start: 0; }
 .cart-list { list-style: none; margin: 0; padding: 0; }
 .cart-line { border-bottom: 1px solid #ece9e0; padding-block: .85rem; }
 .cart-actions { display: flex; align-items: center; gap: .5rem; margin-block-start: .75rem; }
+.form-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.add-product { margin-block-start: 1rem; }
 .detail > p { margin-block: 1rem; }
 .detail .product-photo { border-radius: .5rem; }
 @media (max-width: 42rem) {

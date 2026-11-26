@@ -2,6 +2,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Cart } from '@shop/contracts';
 import { PrismaService } from '../db/prisma.service.js';
+import { serializable } from '../db/transaction.js';
 
 @Injectable()
 export class CartService {
@@ -29,21 +30,23 @@ export class CartService {
 
   /** 数据库用联合主键选择创建或更新；库存试算只说明写入当下可买。 */
   async setItem(userId: string, productId: string, quantity: number) {
-    const product = await this.db.product.findUnique({ where: { id: productId, active: true } });
-    if (!product) throw new NotFoundException('商品不存在或已下架。');
-    if (quantity > product.stock) throw new ConflictException('商品库存不足。');
+    await serializable(this.db, async (tx) => {
+      const product = await tx.product.findUnique({ where: { id: productId, active: true } });
+      if (!product) throw new NotFoundException('商品不存在或已下架。');
+      if (quantity > product.stock) throw new ConflictException('商品库存不足。');
 
-    await this.db.cartItem.upsert({
-      where: { userId_productId: { userId, productId } },
-      create: { userId, productId, quantity },
-      update: { quantity },
+      await tx.cartItem.upsert({
+        where: { userId_productId: { userId, productId } },
+        create: { userId, productId, quantity },
+        update: { quantity },
+      });
     });
     return this.getCart(userId);
   }
 
   /** 删除 0 行视为成功，同一条移除请求可以重试。 */
   async removeItem(userId: string, productId: string) {
-    await this.db.cartItem.deleteMany({ where: { userId, productId } });
+    await serializable(this.db, (tx) => tx.cartItem.deleteMany({ where: { userId, productId } }));
     return this.getCart(userId);
   }
 }

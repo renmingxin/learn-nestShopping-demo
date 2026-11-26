@@ -42,3 +42,23 @@ export interface Cart {
   items: CartLine[];
   totalCents: number;
 }
+
+/** 订单明细保留成交时的名称与价格。 */
+export interface OrderLine {
+  productId: string;
+  productName: string;
+  priceCents: number;
+  quantity: number;
+}
+
+/** 订单日期使用 ISO 字符串，浏览器可按本地时区显示。 */
+export interface Order {
+  id: string;
+  status: 'PENDING_PAYMENT';
+  totalCents: number;
+  recipient: string;
+  phone: string;
+  address: string;
+  createdAt: string;
+  items: OrderLine[];
+}

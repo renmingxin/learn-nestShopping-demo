@@ -40,5 +40,18 @@ export function useCart(accessToken: string) {
     }
   }
 
-  return { data, error, loading, busy, changeItem };
+  /** 结账成功后读取服务端购物车，刷新不改变已经创建的订单。 */
+  async function refresh() {
+    setLoading(true);
+    setError('');
+    try {
+      setData(await apiRequest<Cart>('/cart', { accessToken }));
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return { data, error, loading, busy, changeItem, refresh };
 }

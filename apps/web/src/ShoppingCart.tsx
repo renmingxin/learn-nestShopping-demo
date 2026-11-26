@@ -1,7 +1,8 @@
 /** 登录后的购物车组件提供入口、抽屉与可键盘操作的数量控件。 */
 import { Alert, Button, Drawer, Empty, Spin, Tag } from 'antd';
 import { useState, type ReactNode } from 'react';
-import type { Cart, Product } from '@shop/contracts';
+import type { Cart, Order, Product } from '@shop/contracts';
+import { CheckoutForm } from './CheckoutForm';
 import { money } from './money';
 import { useCart } from './useCart';
 
@@ -14,29 +15,60 @@ interface Props {
 export function ShoppingCart({ accessToken, children }: Props) {
   const cart = useCart(accessToken);
   const [open, setOpen] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [order, setOrder] = useState<Order>();
+
+  /** 从目录或入口打开购物车时重置上一次提交成功的提示。 */
+  function openCart() {
+    setOrder(undefined);
+    setOpen(true);
+  }
+
+  /** 确认订单响应后显示准确金额并刷新购物车。 */
+  function orderCreated(created: Order) {
+    setCheckingOut(false);
+    setOrder(created);
+    void cart.refresh();
+  }
 
   /** 详情页的「加入」映射到新绝对数量，写请求串行地出现在界面上。 */
   function add(product: Product) {
-    setOpen(true);
-    if (!cart.data || cart.busy) return;
+    openCart();
+    if (!cart.data || cart.busy || cart.loading) return;
     const existing = cart.data.items.find((item) => item.productId === product.id);
     void cart.changeItem(product.id, (existing?.quantity ?? 0) + 1);
   }
 
-  const count = cart.data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0;
+  const items = cart.data?.items ?? [];
+  const canCheckout = items.length > 0 && items.every((item) => item.active && item.stock >= item.quantity);
+  const count = items.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <>
       <div className="shop-tools">
-        <Button type="primary" onClick={() => setOpen(true)}>购物车（{count}）</Button>
+        <Button type="primary" onClick={openCart}>购物车（{count}）</Button>
       </div>
       {children(add)}
-      <Drawer title="购物车" open={open} onClose={() => setOpen(false)} size={480}
-        footer={<div className="card-footer"><span>商品小计</span><strong>{money(cart.data?.totalCents ?? 0)}</strong></div>}>
+      <Drawer title={checkingOut ? '填写收货信息' : '购物车'} open={open} onClose={() => setOpen(false)} size={480}
+        footer={checkingOut || order ? undefined : (
+          <div className="card-footer">
+            <span>商品小计 <strong>{money(cart.data?.totalCents ?? 0)}</strong></span>
+            <Button type="primary" disabled={!canCheckout || cart.busy || cart.loading}
+              onClick={() => setCheckingOut(true)}>去结账</Button>
+          </div>
+        )}>
         {cart.error && <Alert type="error" title={cart.error} showIcon />}
-        <Spin spinning={cart.loading}>
-          <CartItems data={cart.data} busy={cart.busy} onChange={cart.changeItem} />
-        </Spin>
+        {order ? (
+          <Alert type="success" showIcon title="订单已创建"
+            description={'订单号 ' + order.id + '，待支付 ' + money(order.totalCents)} />
+        ) : checkingOut ? (
+          <CheckoutForm accessToken={accessToken} estimate={cart.data?.totalCents ?? 0}
+            onOrdered={orderCreated} onBack={() => setCheckingOut(false)} />
+        ) : (
+          <Spin spinning={cart.loading}>
+            <CartItems data={cart.data} busy={cart.busy} onChange={cart.changeItem} />
+          </Spin>
+        )}
       </Drawer>
     </>
   );
