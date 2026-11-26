@@ -1,0 +1,23 @@
+// Schema 把可查询模型映射为 PostgreSQL 表。Client 由 generate 按此文件生成。
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// 商品使用稳定 slug 定位详情。价格最小单位是分，库存最小单位是件。
+model Product {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String
+  category    String
+  priceCents  Int
+  stock       Int
+  active      Boolean @default(true)
+}

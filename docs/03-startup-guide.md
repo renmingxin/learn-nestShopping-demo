@@ -2,27 +2,42 @@
 
 ## 前置环境
 
-用 `node --version` 和 `pnpm --version` 检查工具。实测工具链以根目录的 `.node-version` 和 `package.json#packageManager` 为准。若已有可用 npm，可用 `npm exec --package=pnpm@12.23.0 -- pnpm --version` 临时运行指定版本。
+检查 `node --version`、`pnpm --version` 和 `docker version`。实测工具链记录在根目录的 `.node-version` 和 `package.json#packageManager`。Windows 用户先启动 Docker Desktop，直到 `docker info` 能返回 Server 信息。已有 npm 时可通过 `npm exec --package=pnpm@12.23.0 -- pnpm --version` 临时运行指定版本。
 
 ## 重启后的顺序
 
-1. 安装当前标签锁定的依赖。首次启动或切换标签后运行 `pnpm install --frozen-lockfile`。
-2. 运行 `pnpm dev`。看到 Nest 监听 3000 和 Vite 监听 5173 后打开页面。
-3. 点击「检查后端连接」，看到 API 运行中即说明开发代理工作正常。
+在仓库根目录执行。首次运行时复制配置文件；以后保留本地配置。
+
+```powershell
+pnpm install --frozen-lockfile
+Copy-Item apps/api/.env.example apps/api/.env
+docker compose up -d --wait db
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
 
 | 服务 | 地址 | 就绪验证 |
 | --- | --- | --- |
-| NestJS API | http://127.0.0.1:3000 | `Invoke-RestMethod http://127.0.0.1:3000/api/health` |
-| Vite 前端 | http://127.0.0.1:5173 | 页面可打开，`/api/health` 同样返回 `ok` |
+| PostgreSQL | 127.0.0.1:54329 | `docker compose ps db` 显示 healthy |
+| NestJS API | http://127.0.0.1:3000 | `Invoke-RestMethod http://127.0.0.1:3000/api/products` 返回种子商品 |
+| Vite 前端 | http://127.0.0.1:5173 | 可以浏览目录和打开商品详情 |
 
-需要分开看日志时，在两个终端分别运行 `pnpm dev:api` 和 `pnpm dev:web`。在对应终端按 Ctrl+C 停止。
+开发进程停止用 Ctrl+C。数据库可用 `docker compose stop db` 停止，重新运行 `docker compose up -d --wait db` 会复用数据卷。也可以用两个终端分别运行 `pnpm dev:api` 和 `pnpm dev:web`。
+
+## 切换标签时保留练习数据
+
+Prisma 迁移记录跟随数据库。向后切换到早期标签时，可以为该标签新建 Compose 项目和数据库卷。先停止占用 54329 的本项目数据库，再用 `docker compose -p nest-shopping-stage-1 up -d --wait db` 启动单独的练习库。切回原项目之前，用同一个 `-p` 停掉练习库。已有卷可重复启动。标签改变依赖或 Schema 时重新执行安装和生成命令。
 
 ## 断点调试
 
-运行 `pnpm --filter @shop/api build`，停止正在占用 API 端口的开发进程。在 VS Code 中选择「调试 NestJS（先构建）」，在健康路由里下断点，然后刷新请求。
+执行 `pnpm db:generate` 和 `pnpm --filter @shop/api build`，停止占用 3000 的开发进程。打开 VS Code，选择「调试 NestJS（先构建）」，在商品控制器或服务里打断点，再发请求。
 
 ## 排错
 
-- **5173 已占用**。Vite 会报错并退出，先找出监听该端口的进程。
-- **Vite 返回 502 或代理连接错误**。先直接访问 3000 的健康接口，再检查 Vite 代理目标。
-- **运行标签的类型检查失败**。确认已经同步依赖，并通过 `pnpm check` 查看出错的工作区。
+- **Docker 提示找不到引擎管道**。先启动 Docker Desktop，再用 `docker info` 确认服务端可访问。
+- **54329 被占用**。设定 `DB_PORT` 再启动容器，同时修改 `apps/api/.env` 的连接端口。
+- **数据库能连接但商品接口报表不存在**。运行 `pnpm db:migrate`，再运行 `pnpm db:seed`。
+- **构建找不到 generated/prisma**。每次安装或切换到不同的 Schema 后，先运行 `pnpm db:generate`。
+- **Vite 代理连接失败**。先直连 3000，再检查 Vite 日志。排查监听端口时可以用 PowerShell 的 `Get-NetTCPConnection -State Listen`。

@@ -1,0 +1,21 @@
+# 数据库只暴露到回环地址。健康检查让依赖服务能等数据库接收连接。
+services:
+  db:
+    image: postgres:19.0
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop_dev}
+    ports:
+      - "127.0.0.1:${DB_PORT:-54329}:5432"
+    volumes:
+      - shop-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+# 卷独立于容器，重建容器后仍保留迁移和数据。
+volumes:
+  shop-data:

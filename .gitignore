@@ -4,6 +4,7 @@ dist/
 build/
 coverage/
 .vite/
+apps/api/src/generated/
 *.tsbuildinfo
 
 # 凭证和工具临时文件属于本地环境。

@@ -1,0 +1,2 @@
+# 迁移方言固定为 PostgreSQL，避免误用另一种数据库解释 SQL。
+provider = "postgresql"

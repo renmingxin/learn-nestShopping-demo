@@ -8,7 +8,13 @@ minimumReleaseAgeExclude:
   - '@nestjs/common@12.6.2'
   - '@nestjs/core@12.6.2'
   - '@nestjs/platform-express@12.6.2'
+  - '@types/node@24.19.4'
   - '@types/node@26.6.11'
   - '@types/react@19.3.3'
 
 strictPeerDependencies: true
+
+# 仅允许 Prisma CLI 和引擎执行安装脚本，迁移需要原生 Schema 引擎。
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true

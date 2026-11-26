@@ -1,40 +1,19 @@
-/** 阶段 0 用一个按钮演示浏览器如何获取 NestJS 返回的 JSON。 */
-import { Alert, Button, Card, Typography } from 'antd';
-import { useState } from 'react';
-import type { Health } from '@shop/contracts';
+/** 应用壳负责品牌导航与页面容器，商品查询交给 Catalog。 */
+import { Catalog } from './Catalog';
 
-/** 把请求结果交给组件状态，让页面表达等待、成功和失败三种结果。 */
+/** 页头和主内容使用语义元素，让键盘和读屏用户能快速定位。 */
 export function App() {
-  const [health, setHealth] = useState<Health>();
-  const [error, setError] = useState('');
-  const [pending, setPending] = useState(false);
-
-  /** 点击时才发送请求，便于在开发者工具里观察这一条网络记录。 */
-  async function checkHealth() {
-    setPending(true);
-    setError('');
-    setHealth(undefined);
-    try {
-      const response = await fetch('/api/health');
-      if (!response.ok) throw new Error('请求失败，请检查 NestJS 是否已启动。');
-      setHealth((await response.json()) as Health);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '无法连接后端。');
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
-    <main className="shell">
-      <Typography.Title>拾物商店</Typography.Title>
-      <Card className="health-card" title="前后端连通检查">
-        <Button onClick={checkHealth} loading={pending} type="primary">
-          检查后端连接
-        </Button>
-        {health && <Alert title={health.service + ' 运行中'} type="success" showIcon />}
-        {error && <Alert title={error} type="error" showIcon />}
-      </Card>
-    </main>
+    <>
+      <header className="site-header">
+        <div className="header-inner">
+          <a className="brand" href="/" aria-label="拾物商店首页">
+            <span className="brand-mark" aria-hidden="true">拾</span> 拾物商店
+          </a>
+          <nav aria-label="主导航"><a href="#products">商品目录</a></nav>
+        </div>
+      </header>
+      <main className="shell"><Catalog /></main>
+    </>
   );
 }
