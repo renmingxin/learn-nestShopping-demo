@@ -15,10 +15,19 @@ export interface Product {
   stock: number;
 }
 
-/** 公开账户字段。密码摘要只用于服务端认证。 */
+/** 顾客由注册创建，管理角色由部署者授予。 */
+export type UserRole = 'CUSTOMER' | 'ADMIN';
+
+/** 公开账户字段。角色用于导航，授权由 API 查询数据库。 */
 export interface PublicUser {
   id: string;
   email: string;
+  role: UserRole;
+}
+
+/** 管理员需要额外看到上下架状态。 */
+export interface AdminProduct extends Product {
+  active: boolean;
 }
 
 /** 注册和登录返回相同形状，前端只需维护一种会话状态。 */

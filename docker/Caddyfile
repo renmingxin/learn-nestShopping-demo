@@ -1,0 +1,13 @@
+# 网页和 HTTP API 共享浏览器所见的同一源。handle 保留 /api 前缀。
+:8080 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}

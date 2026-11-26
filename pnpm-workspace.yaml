@@ -18,3 +18,7 @@ strictPeerDependencies: true
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+
+# Prisma CLI 的 Effect 依赖保留在同一主版本，并覆盖到包含安全修复的补丁线。
+overrides:
+  '@prisma/config>effect': 3.22.5

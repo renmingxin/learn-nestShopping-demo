@@ -1,4 +1,4 @@
-# 数据库只暴露到回环地址。健康检查让依赖服务能等数据库接收连接。
+# Caddy、API 和 PostgreSQL 通过 Compose 服务名通信。外露端口只监听回环地址。
 services:
   db:
     image: postgres:19.0
@@ -15,6 +15,36 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD:-shop_dev}@db:5432/shop
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
 
 # 卷独立于容器，重建容器后仍保留迁移和数据。
 volumes:

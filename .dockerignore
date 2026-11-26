@@ -1,0 +1,8 @@
+# 容器只接收源码和锁文件，生成物按 Linux 平台重新创建。
+.git
+.vscode
+**/node_modules
+**/dist
+**/src/generated
+**/.env*
+**/*.log

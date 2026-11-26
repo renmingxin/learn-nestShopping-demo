@@ -23,7 +23,7 @@ interface Props {
 }
 
 /** 每次打开从当前账号加载订单，关闭后丢弃该次读取。 */
-export function OrdersDrawer({ accessToken, onClose }: Props) {
+export default function OrdersDrawer({ accessToken, onClose }: Props) {
   const [list, setList] = useState<OrderSummary[]>([]);
   const [selected, setSelected] = useState<Order>();
   const [loading, setLoading] = useState(true);

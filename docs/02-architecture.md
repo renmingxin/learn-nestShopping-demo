@@ -1,0 +1,58 @@
+# 请求与数据设计
+
+## 请求如何经过系统
+
+```mermaid
+flowchart LR
+  Browser["React 页面"] --> Proxy["Vite 开发代理 / Caddy"]
+  Proxy --> Nest["NestJS 路由"]
+  Nest --> Guard["受保护接口的 Guard"]
+  Guard --> Pipe["DTO ValidationPipe"]
+  Pipe --> Controller["Controller"]
+  Controller --> Service["Service"]
+  Service --> Prisma["PrismaService / PostgreSQL 适配器"]
+  Prisma --> Database[("PostgreSQL")]
+```
+
+公开路由直接经过全局管道和控制器。受保护路由首先验证 JWT，管理员路由随后查询角色。Controller 负责取参数和身份，Service 负责状态、金额、库存与事务。工作区契约描述公开 JSON，数据库生成类型只在后端使用。
+
+## 数据关系
+
+| 模型 | 关键字段与索引 | 用途 |
+| --- | --- | --- |
+| User | 唯一 `email`、`role` | 账户、认证与授权 |
+| Product | 唯一 `slug`、`priceCents`、`stock`、`active` | 公开目录和后台库存 |
+| CartItem | 联合主键 `(userId, productId)` | 个人选购数量 |
+| Order | 唯一 `(userId, requestId)`，索引 `(userId, createdAt)` | 订单头、状态、配送信息、幂等 |
+| OrderItem | 联合主键 `(orderId, productId)` | 成交时商品名、售价与数量 |
+
+## 接口索引
+
+路径以 `/api` 开头。私有路由接收 `Authorization: Bearer <accessToken>`。
+
+| 方法 | 路径 | 权限 | 含义 |
+| --- | --- | --- | --- |
+| GET | `/health` | 公开 | 检查 HTTP 服务 |
+| GET | `/products`、`/products/:slug` | 公开 | 上架目录和详情 |
+| POST | `/auth/register`、`/auth/login` | 公开 | 用邮箱、密码取得会话 |
+| GET | `/auth/me` | 已登录 | 公开账号资料 |
+| GET | `/cart` | 已登录 | 当前购物车 |
+| PUT / DELETE | `/cart/items/:productId` | 已登录 | 设置绝对数量或移除 |
+| POST | `/orders` | 已登录 | 按购物车创建订单 |
+| GET | `/orders`、`/orders/:id` | 已登录 | 当前用户的摘要或完整订单 |
+| POST | `/orders/:id/pay`、`/orders/:id/cancel` | 订单所属用户 | 模拟支付或取消 |
+| GET / POST | `/admin/products` | 管理员 | 全部商品或新增商品 |
+| PUT | `/admin/products/:id` | 管理员 | 更新名称、描述、分类、售价和上架状态 |
+| PATCH | `/admin/products/:id/stock` | 管理员 | 用 `expectedStock` 和 `delta` 调整库存 |
+
+各接口的请求字段与校验写在 `apps/api/src` 的业务 DTO，响应类型在 `packages/contracts/src/index.ts`。常见的响应码含义为 400 参数不合法、401 未认证、403 角色不足、404 资源不存在或不可见、409 与现有状态发生冲突。
+
+## 追踪一笔订单
+
+1. 在 `OrdersController.checkout` 看请求如何提取用户 ID 和结账 DTO。
+2. 进入 `OrdersService.checkout`，跟踪本用户的重试键、购物车、订单明细和条件扣库。
+3. 在 `db/transaction.ts` 看 PostgreSQL 返回事务冲突时，为什么应用要用新快照重跑整个回调。
+4. 在 `OrdersService.transition` 对比取消待支付订单与重复取消的路径。
+5. 下单后从数据库查看 `Order` 和 `OrderItem`，修改商品售价后重新获取订单，核对保存的快照。
+
+课程按这个调用顺序拆解后端。初次学习先启动项目和运行阶段命令，再回看这份全局设计。

@@ -7,7 +7,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { CredentialsDto } from './credentials.dto.js';
 import { hashPassword, verifyPassword } from './password.js';
 
-const publicUser = { id: true, email: true } as const;
+const publicUser = { id: true, email: true, role: true } as const;
 
 @Injectable()
 export class AuthService {
@@ -30,10 +30,12 @@ export class AuthService {
 
   /** 统一返回登录失败文案，并在签发之前构造公开响应。 */
   async login({ email, password }: CredentialsDto): Promise<AuthSession> {
-    const user = await this.db.user.findUnique({ where: { email } });
+    const user = await this.db.user.findUnique({
+      where: { email }, select: { ...publicUser, passwordHash: true },
+    });
     const matches = await verifyPassword(password, user?.passwordHash);
     if (!user || !matches) throw new UnauthorizedException('邮箱或密码不正确。');
-    return this.issueSession({ id: user.id, email: user.email });
+    return this.issueSession({ id: user.id, email: user.email, role: user.role });
   }
 
   /** 用服务端的用户 ID 查询当前资料，响应中没有 passwordHash。 */

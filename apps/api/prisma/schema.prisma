@@ -24,11 +24,18 @@ model Product {
   orderItems  OrderItem[]
 }
 
+/// 已注册账户默认为顾客。种子脚本可显式创建管理角色。
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
 /// 账户只保存密码派生结果。邮箱格式由 DTO 标准化，再交给数据库做唯一校验。
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  role         UserRole @default(CUSTOMER)
   createdAt    DateTime @default(now())
   cartItems    CartItem[]
   orders       Order[]

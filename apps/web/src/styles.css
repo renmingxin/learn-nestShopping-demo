@@ -56,6 +56,9 @@ h1, h2, h3, p { margin-block-start: 0; }
 .order-detail dl { overflow-wrap: anywhere; }
 .order-detail dt { color: #53635c; margin-block-start: .65rem; }
 .order-detail dd { margin: 0; }
+.panel-loading { position: fixed; inset-block-start: 1rem; inset-inline-end: 1rem; z-index: 1000; padding: .5rem .75rem; border-radius: .5rem; background: #fffefa; }
+.create-product { margin-block-end: 1rem; }
+.admin-table { max-inline-size: 100%; }
 .detail > p { margin-block: 1rem; }
 .detail .product-photo { border-radius: .5rem; }
 @media (max-width: 42rem) {

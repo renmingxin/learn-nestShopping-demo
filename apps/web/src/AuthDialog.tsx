@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** 登录成功后向应用壳交付会话；弹窗保持为表单专用的 UI。 */
-export function AuthDialog({ onComplete, onClose }: Props) {
+export default function AuthDialog({ onComplete, onClose }: Props) {
   const [mode, setMode] = useState<Mode>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

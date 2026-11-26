@@ -14,6 +14,7 @@
     "db:generate": "pnpm --filter @shop/api db:generate",
     "db:migrate": "pnpm --filter @shop/api db:migrate",
     "db:dev": "pnpm --filter @shop/api db:dev",
-    "db:seed": "pnpm --filter @shop/api db:seed"
+    "db:seed": "pnpm --filter @shop/api db:seed",
+    "smoke": "node --env-file-if-exists=.env scripts/verify-store.mjs"
   }
 }

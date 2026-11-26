@@ -2,16 +2,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Product } from '@shop/contracts';
 import { PrismaService } from '../db/prisma.service.js';
-
-const productView = {
-  id: true,
-  slug: true,
-  name: true,
-  description: true,
-  category: true,
-  priceCents: true,
-  stock: true,
-} as const;
+import { productView } from './product-view.js';
 
 @Injectable()
 export class ProductsService {
