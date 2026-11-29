@@ -2,7 +2,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPostgresAdapter } from './prisma-client.js';
-import { hashPassword } from '../auth/password.js';
+import { hashPassword, newPasswordPattern } from '../auth/password.js';
 
 const products = [
   { slug: 'ceramic-mug', name: '原釉陶瓷杯', description: '细颗粒釉面和圆润把手，适合每天的一杯咖啡。', category: '餐厨', priceCents: 5900, stock: 24 },
@@ -30,12 +30,12 @@ async function seedAdmin() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (!email && !password) return;
-  if (!email || !password || password.length < 12 || password.length > 128) {
-    throw new Error('请同时配置管理员邮箱及 12 至 128 字符的管理员密码。');
-  }
+  if (!email || !password) throw new Error('请同时配置管理员邮箱及密码。');
   const existing = await db.user.findUnique({ where: { email }, select: { role: true } });
   if (existing?.role === 'CUSTOMER') throw new Error('管理员邮箱已被顾客使用，请选择独立邮箱。');
   if (existing) return;
+  // 创建账号时校验新规则，启动时继续保留已初始化的管理员凭证。
+  if (!newPasswordPattern.test(password)) throw new Error('新建管理员的密码必须恰好是 6 个字符。');
 
   await db.user.create({ data: { email, passwordHash: await hashPassword(password), role: 'ADMIN' } });
   console.log('教学管理员已创建。');

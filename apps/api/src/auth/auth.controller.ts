@@ -2,7 +2,7 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
-import { CredentialsDto } from './credentials.dto.js';
+import { LoginDto, RegisterDto } from './credentials.dto.js';
 import { CurrentUserId } from './current-user-id.js';
 
 @Controller('auth')
@@ -12,14 +12,14 @@ export class AuthController {
 
   /** 创建账号，使用 POST 的默认 201 状态码。 */
   @Post('register')
-  register(@Body() input: CredentialsDto) {
+  register(@Body() input: RegisterDto) {
     return this.auth.register(input);
   }
 
   /** 验证凭证返回新的访问令牌，成功状态设为 200。 */
   @Post('login')
   @HttpCode(200)
-  login(@Body() input: CredentialsDto) {
+  login(@Body() input: LoginDto) {
     return this.auth.login(input);
   }
 

@@ -9,8 +9,11 @@ apps/api/src/generated/
 
 # 凭证和工具临时文件属于本地环境。
 .env
+.env.*
 .env.local
 .env.*.local
+.env.example
+
 *.log
 .idea/
 .vscode/*

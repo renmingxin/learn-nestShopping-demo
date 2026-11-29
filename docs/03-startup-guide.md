@@ -14,9 +14,9 @@ docker compose up -d --build --wait
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 ```
 
-打开 [容器版商城](http://127.0.0.1:8080)。健康路由返回 `status=ok`，商品页面会显示种子目录。Compose 等 PostgreSQL 健康后启动 API，API 先运行迁移和种子，再开始监听。Caddy 最后启动，为页面和 `/api` 提供同一个访问地址。
+打开 [容器版商城](http://127.0.0.1:8080)。健康路由返回 `success: true`，业务状态在 `data.status` 中显示为 `ok`。商品页面会显示种子目录。Compose 等 PostgreSQL 健康后启动 API，API 先运行迁移和种子，再开始监听。Caddy 最后启动，为页面和 `/api` 提供同一个访问地址。
 
-用普通邮箱注册可体验顾客流程。示例环境的管理员是 `admin@shop.test`，密码读取根目录的 `.env` 中的 `ADMIN_PASSWORD`。种子脚本只创建缺失的管理员，重启会保留原密码。
+用普通邮箱和 6 个字符的密码注册可体验顾客流程。示例环境的管理员是 `admin@shop.test`，密码读取根目录的 `.env` 中的 `ADMIN_PASSWORD`。种子脚本只创建缺失的管理员，重启会保留原密码。
 
 ## 方式二 · 只容器化数据库，用源码调试
 

@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { AuthSession, PublicUser } from '@shop/contracts';
 import { PrismaService } from '../db/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import type { CredentialsDto } from './credentials.dto.js';
+import type { LoginDto, RegisterDto } from './credentials.dto.js';
 import { hashPassword, verifyPassword } from './password.js';
 
 const publicUser = { id: true, email: true, role: true } as const;
@@ -15,7 +15,7 @@ export class AuthService {
   constructor(private readonly db: PrismaService, private readonly jwt: JwtService) {}
 
   /** 直接创建用户并翻译唯一性错误，数据库负责并发下的最终判定。 */
-  async register({ email, password }: CredentialsDto): Promise<AuthSession> {
+  async register({ email, password }: RegisterDto): Promise<AuthSession> {
     const passwordHash = await hashPassword(password);
     try {
       const user = await this.db.user.create({ data: { email, passwordHash }, select: publicUser });
@@ -29,7 +29,7 @@ export class AuthService {
   }
 
   /** 统一返回登录失败文案，并在签发之前构造公开响应。 */
-  async login({ email, password }: CredentialsDto): Promise<AuthSession> {
+  async login({ email, password }: LoginDto): Promise<AuthSession> {
     const user = await this.db.user.findUnique({
       where: { email }, select: { ...publicUser, passwordHash: true },
     });

@@ -1,4 +1,24 @@
 /** 定义 HTTP 可公开的数据形状，供浏览器和服务端用 import type 共享。 */
+
+/** 成功响应保留真实 HTTP 状态码，并通过 data 携带业务结果。 */
+export interface ApiSuccess<T> {
+  success: true;
+  statusCode: number;
+  message: string;
+  data: T;
+}
+
+/** 错误响应提供面向用户的摘要，参数校验明细统一放入 errors。 */
+export interface ApiFailure {
+  success: false;
+  statusCode: number;
+  message: string;
+  errors: string[];
+}
+
+/** 用 success 区分成功与失败，客户端可据此读取各自的字段。 */
+export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
+
 export interface Health {
   status: 'ok';
   service: 'nest-shopping-api';

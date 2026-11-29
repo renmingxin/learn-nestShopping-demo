@@ -2,6 +2,9 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
+// Unicode 模式按字符匹配。注册和新建教学管理员使用同一条密码规则。
+export const newPasswordPattern = /^.{6}$/u;
+
 const derive = promisify(
   /** 固定参数挂到闭包，调用方统一使用相同成本。 */
   (value: string, salt: Buffer, callback: (error: Error | null, key: Buffer) => void) => {

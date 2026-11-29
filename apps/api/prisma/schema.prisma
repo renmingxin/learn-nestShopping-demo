@@ -12,81 +12,131 @@ datasource db {
 
 /// 商品使用稳定 slug 定位详情。价格最小单位是分，库存最小单位是件。
 model Product {
+  /// 商品主键，由 Prisma 生成 CUID。
   id          String  @id @default(cuid())
+  /// 用于商品详情 URL 的唯一标识。
   slug        String  @unique
+  /// 当前商品名称。
   name        String
+  /// 商品详情页展示的说明。
   description String
+  /// 商品分类，用于目录筛选。
   category    String
+  /// 当前售价，单位为分。使用整数保存金额。
   priceCents  Int
+  /// 当前可售库存，单位为件。
   stock       Int
+  /// 是否上架。公开目录和详情只展示已上架商品。
   active      Boolean @default(true)
+  /// 包含该商品的购物车条目，通过 CartItem.productId 关联。
   cartItems   CartItem[]
+  /// 引用该商品的历史订单明细，通过 OrderItem.productId 关联。
   orderItems  OrderItem[]
 }
 
 /// 已注册账户默认为顾客。种子脚本可显式创建管理角色。
 enum UserRole {
+  /// 普通顾客，可以购物并管理自己的订单。
   CUSTOMER
+  /// 管理员，可以新增、编辑、上下架商品和调整库存。
   ADMIN
 }
 
 /// 账户只保存密码派生结果。邮箱格式由 DTO 标准化，再交给数据库做唯一校验。
 model User {
+  /// 用户主键，由 Prisma 生成 CUID。
   id           String   @id @default(cuid())
+  /// 用于注册和登录的邮箱，规范化后保持唯一。
   email        String   @unique
+  /// 带随机盐的 scrypt 密码摘要，用于核对登录凭证。
   passwordHash String
+  /// 账号角色，新注册用户默认是顾客。
   role         UserRole @default(CUSTOMER)
+  /// 注册时间，创建记录时自动写入。
   createdAt    DateTime @default(now())
+  /// 该用户的购物车条目，通过 CartItem.userId 关联。
   cartItems    CartItem[]
+  /// 该用户提交的订单，通过 Order.userId 关联。
   orders       Order[]
 }
 
 /// 每位用户与每件商品最多关联一条购物车记录。
 model CartItem {
+  /// 购物车所属用户的 ID，是指向 User.id 的外键，也是联合主键的一部分。
   userId    String
+  /// 所选商品的 ID，是指向 Product.id 的外键，也是联合主键的一部分。
   productId String
+  /// 用户在购物车中选中的商品件数。
   quantity  Int
+  /// 购物车所属用户。删除用户时级联删除其购物车条目。
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 购物车中的商品。有购物车条目引用时，数据库会限制删除该商品。
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
-
+  // 同一用户的同一商品只有一条购物车记录。
   @@id([userId, productId])
 }
 
 /// 订单状态从待支付进入两个终态之一。
 enum OrderStatus {
+  /// 已下单，等待模拟支付。
   PENDING_PAYMENT
+  /// 模拟支付成功。
   PAID
+  /// 顾客已取消待支付订单。
   CANCELLED
 }
 
 /// 订单保存用户、收货快照与该用户范围内唯一的结账键。
 model Order {
+  /// 订单主键，由 Prisma 生成 CUID。
   id         String      @id @default(cuid())
+  /// 下单用户的 ID，外键指向 User.id。
   userId     String
+  /// 结账幂等键，与 userId 组合唯一，用于识别同一用户的重复提交。
   requestId  String
+  /// 模拟支付成功时间。尚未支付时为空。
   paidAt     DateTime?
+  /// 当前订单状态，创建时默认为待支付。
   status     OrderStatus @default(PENDING_PAYMENT)
+  /// 下单时由后端计算的订单总金额，单位为分。
   totalCents Int
+  /// 下单时填写的收件人姓名。
   recipient  String
+  /// 下单时填写的收件人联系电话。
   phone      String
+  /// 下单时填写的收货地址。
   address    String
+  /// 下单时间，创建订单时自动写入。
   createdAt  DateTime    @default(now())
+  /// 提交订单的用户。存在订单引用时，数据库会限制删除该用户。
   user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// 该订单的商品明细，通过 OrderItem.orderId 关联。
   items      OrderItem[]
 
+  // 同一用户重试同一个结账请求时，最多创建一张订单。
   @@unique([userId, requestId])
+  // 支持按用户查询并按创建时间排序的订单列表。
   @@index([userId, createdAt])
 }
 
 /// 明细保存下单时的商品名称、单价与数量。
 model OrderItem {
+  /// 所属订单的 ID，是指向 Order.id 的外键，也是联合主键的一部分。
   orderId     String
+  /// 对应商品的 ID，是指向 Product.id 的外键，也是联合主键的一部分。
   productId   String
+  /// 下单时的商品名称快照，保留历史订单中的原名称。
   productName String
+  /// 下单时的商品单价快照，单位为分。
   priceCents  Int
+  /// 该订单购买的商品件数。
   quantity    Int
+  /// 所属订单。删除订单时级联删除其明细。
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// 订单明细对应的商品。有订单明细引用时，数据库会限制删除该商品。
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  // 同一订单中同一商品只保存一行明细。
   @@id([orderId, productId])
 }

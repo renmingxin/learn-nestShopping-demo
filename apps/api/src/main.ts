@@ -4,6 +4,8 @@ import { loadEnvFile } from 'node:process';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
+import { ApiResponseInterceptor } from './common/api-response.interceptor.js';
+import { HttpExceptionFilter } from './common/http-exception.filter.js';
 
 /** 统一挂载 /api，使浏览器在开发和容器环境始终使用同一组路径。 */
 async function bootstrap() {
@@ -16,6 +18,9 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
+  // 成功结果和请求异常都在全局处理，各控制器只负责自己返回的业务数据。
+  app.useGlobalInterceptors(new ApiResponseInterceptor());
+  app.useGlobalFilters(new HttpExceptionFilter(app.getHttpAdapter()));
   // HTTP 输入在运行时才出现。未知字段使请求失败，并避免错误响应回显输入值。
   app.useGlobalPipes(new ValidationPipe({
     transform: true,

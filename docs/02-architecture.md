@@ -16,6 +16,32 @@ flowchart LR
 
 公开路由直接经过全局管道和控制器。受保护路由首先验证 JWT，管理员路由随后查询角色。Controller 负责取参数和身份，Service 负责状态、金额、库存与事务。工作区契约描述公开 JSON，数据库生成类型只在后端使用。
 
+## 统一 HTTP 响应
+
+启动入口 `main.ts` 用 `useGlobalInterceptors` 注册 `ApiResponseInterceptor`。控制器继续返回业务对象或数组，拦截器在响应发出前把它放入 `data`。下面是 `GET /api/health` 的 HTTP 200 响应，创建资源时仍使用 HTTP 201。
+
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "message": "请求成功。",
+  "data": { "status": "ok", "service": "nest-shopping-api" }
+}
+```
+
+启动入口用 `useGlobalFilters` 注册 `HttpExceptionFilter`，并传入当前应用的 HTTP 适配器。Guard、ValidationPipe 和业务代码抛出的异常统一走过滤器。下面是注册时密码长度无效的 HTTP 400 响应。
+
+```json
+{
+  "success": false,
+  "statusCode": 400,
+  "message": "请求参数校验失败。",
+  "errors": ["注册密码必须恰好是 6 个字符。"]
+}
+```
+
+业务异常的说明放在 `message`，这时 `errors` 是空数组。未知异常使用 HTTP 500，客户端收到通用消息，服务端保留堆栈。响应体的 `statusCode` 与实际 HTTP 状态码一致。前后端共享 `ApiSuccess<T>` 和 `ApiFailure` 类型，前端 `apiRequest` 统一取出 `data` 或把错误说明交给页面。
+
 ## 数据关系
 
 | 模型 | 关键字段与索引 | 用途 |

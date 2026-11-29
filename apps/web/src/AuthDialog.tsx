@@ -4,6 +4,9 @@ import { useState } from 'react';
 import type { AuthSession } from '@shop/contracts';
 import { apiRequest } from './api';
 
+// 与注册 DTO 一样按 Unicode 字符校验，登录由服务端核对现有密码。
+const newPasswordPattern = /^.{6}$/u;
+
 type Mode = 'login' | 'register';
 interface Credentials {
   email: string;
@@ -57,8 +60,13 @@ export default function AuthDialog({ onComplete, onClose }: Props) {
           rules={[{ required: true, message: '请输入邮箱。' }, { type: 'email', message: '请输入有效的邮箱。' }]}>
           <Input type="email" autoComplete="username" spellCheck={false} />
         </Form.Item>
-        <Form.Item label="密码" name="password" extra={signingUp ? '使用 12 至 128 个字符。' : undefined}
-          rules={[{ required: true, min: 12, max: 128, message: '请输入 12 至 128 个字符的密码。' }]}>
+        <Form.Item label="密码" name="password" extra={signingUp ? '使用恰好 6 个字符。' : undefined}
+          rules={[
+            { required: true, message: '请输入密码。' },
+            signingUp
+              ? { pattern: newPasswordPattern, message: '注册密码必须恰好是 6 个字符。' }
+              : { max: 128, message: '密码过长。' },
+          ]}>
           <Input.Password autoComplete={signingUp ? 'new-password' : 'current-password'} maxLength={128} />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={busy}>

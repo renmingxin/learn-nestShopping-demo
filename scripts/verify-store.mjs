@@ -13,19 +13,37 @@ async function verify(base) {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(20000),
     });
-    const payload = await response.json();
+    const envelope = await response.json();
     assert.ok(
       (Array.isArray(status) ? status : [status]).includes(response.status),
       method + ' ' + path + ' expected ' + status + ' got ' + response.status +
-      (response.ok ? '' : ' ' + JSON.stringify(payload)),
+      (response.ok ? '' : ' ' + JSON.stringify(envelope)),
     );
-    return { status: response.status, payload };
+    assert.equal(envelope.success, response.ok, path);
+    assert.equal(envelope.statusCode, response.status, path);
+    assert.ok(typeof envelope.message === 'string' && envelope.message.length > 0, path);
+    if (response.ok) {
+      assert.ok(Object.hasOwn(envelope, 'data'), path);
+      return { status: response.status, payload: envelope.data };
+    }
+    assert.ok(Array.isArray(envelope.errors) && envelope.errors.every((error) => typeof error === 'string'), path);
+    return { status: response.status, payload: envelope };
   }
 
-  const password = 'Shop-verification-2026!';
+  assert.deepEqual((await request('/health')).payload, { status: 'ok', service: 'nest-shopping-api' });
+  await request('/nonexistent-route', { status: 404 });
+
+  const password = 'Shop26';
   const email = 'qa-' + randomUUID() + '@shop.test';
   const secondEmail = 'qa-' + randomUUID() + '@shop.test';
   const credentials = { email, password };
+  for (const invalidPassword of ['12345', '1234567']) {
+    const { payload: failure } = await request('/auth/register', {
+      method: 'POST', body: { email, password: invalidPassword }, status: 400,
+    });
+    assert.equal(failure.message, '请求参数校验失败。');
+    assert.ok(failure.errors.includes('注册密码必须恰好是 6 个字符。'));
+  }
   const { payload: session } = await request('/auth/register', {
     method: 'POST', body: credentials, status: 201,
   });
@@ -55,7 +73,7 @@ async function verify(base) {
   await request('/admin/products', { token, status: 403 });
   const { payload: admin } = await request('/auth/login', { method: 'POST', body: {
     email: process.env.ADMIN_EMAIL ?? 'admin@shop.test',
-    password: process.env.ADMIN_PASSWORD ?? 'Shop-local-admin-2026!',
+    password: process.env.ADMIN_PASSWORD ?? '628417',
   } });
   const adminToken = admin.accessToken;
   assert.equal(admin.user.role, 'ADMIN');
@@ -162,4 +180,4 @@ async function verify(base) {
 
 const base = process.env.SHOP_API_URL ?? 'http://127.0.0.1:8080/api';
 await verify(base);
-console.log('认证、购物车、订单并发、库存恢复与管理员权限验收通过。');
+console.log('统一响应、认证、购物车、订单并发、库存恢复与管理员权限验收通过。');
