@@ -11,10 +11,21 @@
     "dev:web": "pnpm --filter @shop/web dev",
     "build": "pnpm -r build",
     "check": "pnpm -r check",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @shop/api db:generate",
     "db:migrate": "pnpm --filter @shop/api db:migrate",
     "db:dev": "pnpm --filter @shop/api db:dev",
     "db:seed": "pnpm --filter @shop/api db:seed",
     "smoke": "node --env-file-if-exists=.env scripts/verify-store.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
   }
 }

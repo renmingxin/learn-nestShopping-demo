@@ -13,7 +13,7 @@ export class ApiResponseInterceptor implements NestInterceptor<unknown, ApiSucce
       map((data): ApiSuccess<unknown> => ({
         success: true,
         statusCode: response.statusCode,
-        message: '请求成功。',
+        message: '请求成功',
         data: data ?? null,
       })),
     );

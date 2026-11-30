@@ -2,6 +2,8 @@
 
 对应快照为 `git switch --detach stage-2`。上一阶段为 `stage-1`。
 
+此文按 `stage-2` 的内存令牌流程讲解。当前主线的刷新恢复流程见[架构说明](02-architecture.md#接口索引)。
+
 ## 一、本阶段目标
 
 亲手完成一次注册、登录和受保护的 `GET /api/auth/me`，理解 Nest 如何把任意请求体转换成可信输入和已认证身份。

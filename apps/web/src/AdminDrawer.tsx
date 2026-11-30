@@ -6,7 +6,7 @@ import { apiRequest } from './api';
 import { money } from './money';
 
 interface Props {
-  accessToken: string;
+  userId: string;
   onCatalogChange: () => void;
   onClose: () => void;
 }
@@ -16,7 +16,7 @@ type ProductInput = Pick<AdminProduct, 'name' | 'description' | 'category' | 'pr
 type EditorValues = ProductInput & { slug?: string; stock?: number; delta?: number };
 
 /** 管理台读写依赖服务器授权，页面可见性只是帮助用户找到正确入口。 */
-export default function AdminDrawer({ accessToken, onCatalogChange, onClose }: Props) {
+export default function AdminDrawer({ userId, onCatalogChange, onClose }: Props) {
   const [rows, setRows] = useState<AdminProduct[]>([]);
   const [editor, setEditor] = useState<Editor>();
   const [loading, setLoading] = useState(true);
@@ -26,7 +26,7 @@ export default function AdminDrawer({ accessToken, onCatalogChange, onClose }: P
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<AdminProduct[]>('/admin/products', { accessToken, signal: controller.signal })
+    void apiRequest<AdminProduct[]>('/admin/products', { userId, signal: controller.signal })
       .then(setRows)
       .catch((cause: Error) => {
         if (!controller.signal.aborted) setError(cause.message);
@@ -35,7 +35,7 @@ export default function AdminDrawer({ accessToken, onCatalogChange, onClose }: P
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [accessToken, revision]);
+  }, [userId, revision]);
 
   /** 进入不同表单前清空旧错误，初始值由新挂载的表单选择。 */
   function openEditor(next: Editor) {
@@ -64,7 +64,7 @@ export default function AdminDrawer({ accessToken, onCatalogChange, onClose }: P
         ? { expectedStock: editor.product.stock, delta: values.delta }
         : values;
       const product = await apiRequest<AdminProduct>(path + (editor.mode === 'stock' ? '/stock' : ''), {
-        method, accessToken, body: JSON.stringify(body),
+        method, userId, body: JSON.stringify(body),
       });
       setRows((current) => [...current.filter((row) => row.id !== product.id), product]
         .sort((a, b) => a.slug.localeCompare(b.slug)));

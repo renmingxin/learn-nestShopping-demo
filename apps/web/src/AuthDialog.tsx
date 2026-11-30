@@ -1,7 +1,7 @@
 /** 用同一个 Ant Design 表单展示注册与登录，共享错误和提交状态。 */
 import { Alert, Button, Form, Input, Modal, Segmented } from 'antd';
 import { useState } from 'react';
-import type { AuthSession } from '@shop/contracts';
+import type { PublicUser } from '@shop/contracts';
 import { apiRequest } from './api';
 
 // 与注册 DTO 一样按 Unicode 字符校验，登录由服务端核对现有密码。
@@ -13,11 +13,11 @@ interface Credentials {
   password: string;
 }
 interface Props {
-  onComplete: (session: AuthSession) => void;
+  onComplete: (user: PublicUser) => void;
   onClose: () => void;
 }
 
-/** 登录成功后向应用壳交付会话；弹窗保持为表单专用的 UI。 */
+/** 登录成功后只把公开用户资料交给应用壳，Cookie 由浏览器保存。 */
 export default function AuthDialog({ onComplete, onClose }: Props) {
   const [mode, setMode] = useState<Mode>('login');
   const [busy, setBusy] = useState(false);
@@ -30,10 +30,10 @@ export default function AuthDialog({ onComplete, onClose }: Props) {
     setBusy(true);
     setError('');
     try {
-      const session = await apiRequest<AuthSession>('/auth/' + mode, {
+      const user = await apiRequest<PublicUser>('/auth/' + mode, {
         method: 'POST', body: JSON.stringify(values),
       });
-      onComplete(session);
+      onComplete(user);
     } catch (cause) {
       setError((cause as Error).message);
     } finally {

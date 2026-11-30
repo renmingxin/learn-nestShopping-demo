@@ -4,7 +4,7 @@ import type { Cart } from '@shop/contracts';
 import { apiRequest } from './api';
 
 /** 登录态变化时取消旧读取请求，并重新读取新用户的购物车。 */
-export function useCart(accessToken: string) {
+export function useCart(userId: string) {
   const [data, setData] = useState<Cart>();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -12,7 +12,7 @@ export function useCart(accessToken: string) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<Cart>('/cart', { accessToken, signal: controller.signal })
+    void apiRequest<Cart>('/cart', { userId, signal: controller.signal })
       .then(setData)
       .catch((cause: Error) => {
         if (!controller.signal.aborted) setError(cause.message);
@@ -21,7 +21,7 @@ export function useCart(accessToken: string) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [accessToken]);
+  }, [userId]);
 
   /** 以 API 返回的快照更新页面，库存检查失败时保留原数量。 */
   async function changeItem(productId: string, quantity?: number) {
@@ -29,7 +29,7 @@ export function useCart(accessToken: string) {
     setError('');
     try {
       setData(await apiRequest<Cart>('/cart/items/' + productId, {
-        accessToken,
+        userId,
         method: quantity === undefined ? 'DELETE' : 'PUT',
         body: quantity === undefined ? undefined : JSON.stringify({ quantity }),
       }));
@@ -45,7 +45,7 @@ export function useCart(accessToken: string) {
     setLoading(true);
     setError('');
     try {
-      setData(await apiRequest<Cart>('/cart', { accessToken }));
+      setData(await apiRequest<Cart>('/cart', { userId }));
     } catch (cause) {
       setError((cause as Error).message);
     } finally {

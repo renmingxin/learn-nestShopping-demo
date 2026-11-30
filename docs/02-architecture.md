@@ -54,7 +54,9 @@ flowchart LR
 
 ## 接口索引
 
-路径以 `/api` 开头。私有路由接收 `Authorization: Bearer <accessToken>`。
+路径以 `/api` 开头。网页请求带 `X-Shop-Session: cookie`。注册或登录时，Controller 把 JWT 写入一小时的 `HttpOnly` Cookie，响应数据是公开用户资料。刷新时浏览器把 Cookie 发给 `/auth/me`，由 Guard 验证签名及有效期。退出时服务端发送同名的过期 Cookie。
+
+终端练习可以在注册或登录响应的 `data.accessToken` 中取令牌，再为私有路由添加 `Authorization: Bearer <accessToken>`。
 
 | 方法 | 路径 | 权限 | 含义 |
 | --- | --- | --- | --- |
@@ -62,6 +64,7 @@ flowchart LR
 | GET | `/products`、`/products/:slug` | 公开 | 上架目录和详情 |
 | POST | `/auth/register`、`/auth/login` | 公开 | 用邮箱、密码取得会话 |
 | GET | `/auth/me` | 已登录 | 公开账号资料 |
+| POST | `/auth/logout` | 同源网页 | 清除浏览器会话 |
 | GET | `/cart` | 已登录 | 当前购物车 |
 | PUT / DELETE | `/cart/items/:productId` | 已登录 | 设置绝对数量或移除 |
 | POST | `/orders` | 已登录 | 按购物车创建订单 |

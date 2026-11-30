@@ -18,12 +18,12 @@ function OrderState({ status }: { status: OrderStatus }) {
 }
 
 interface Props {
-  accessToken: string;
+  userId: string;
   onClose: () => void;
 }
 
 /** 每次打开从当前账号加载订单，关闭后丢弃该次读取。 */
-export default function OrdersDrawer({ accessToken, onClose }: Props) {
+export default function OrdersDrawer({ userId, onClose }: Props) {
   const [list, setList] = useState<OrderSummary[]>([]);
   const [selected, setSelected] = useState<Order>();
   const [loading, setLoading] = useState(true);
@@ -32,7 +32,7 @@ export default function OrdersDrawer({ accessToken, onClose }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<OrderSummary[]>('/orders', { accessToken, signal: controller.signal })
+    void apiRequest<OrderSummary[]>('/orders', { userId, signal: controller.signal })
       .then(setList)
       .catch((cause: Error) => {
         if (!controller.signal.aborted) setError(cause.message);
@@ -41,7 +41,7 @@ export default function OrdersDrawer({ accessToken, onClose }: Props) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [accessToken]);
+  }, [userId]);
 
   /** 复用请求状态，收到服务端确认后才改变显示的订单状态。 */
   async function readOrder(id: string, action?: 'pay' | 'cancel') {
@@ -49,7 +49,7 @@ export default function OrdersDrawer({ accessToken, onClose }: Props) {
     setBusy(true);
     try {
       const path = '/orders/' + id + (action ? '/' + action : '');
-      const order = await apiRequest<Order>(path, { accessToken, method: action ? 'POST' : 'GET' });
+      const order = await apiRequest<Order>(path, { userId, method: action ? 'POST' : 'GET' });
       setSelected(order);
       setList((rows) => rows.map((entry) => entry.id === order.id ? { ...entry, status: order.status } : entry));
     } catch (cause) {

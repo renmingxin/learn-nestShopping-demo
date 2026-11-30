@@ -1,8 +1,36 @@
 {
-  // 从 npm 脚本启动源代码映射调试，断点可以直接打在 TypeScript 上。
+  // 断点直接打在 TypeScript 上：dist 里的 sourcemap 会把运行时位置映射回源码。
   "version": "0.2.0",
   "configurations": [
     {
+      // 启动 nest CLI 的 watch 模式，改文件后自动编译并重启应用，无需手动 build。
+      // 真正的应用是 CLI 拉起的子进程，autoAttachChildProcesses 会跟着附加并保留断点。
+      "name": "调试 NestJS（watch 热重载）",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/api/node_modules/@nestjs/cli/bin/nest.js",
+      "args": ["start", "--watch"],
+      "cwd": "${workspaceFolder}/apps/api",
+      "autoAttachChildProcesses": true,
+      "console": "integratedTerminal",
+      "restart": true,
+      "sourceMaps": true,
+      "outFiles": ["${workspaceFolder}/apps/api/dist/**/*.js"],
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      // 已经用 pnpm dev:api 等命令跑起服务时，配合 inspect 端口做附加调试。
+      "name": "附加到 NestJS（9229）",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "restart": true,
+      "sourceMaps": true,
+      "outFiles": ["${workspaceFolder}/apps/api/dist/**/*.js"],
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      // 最省事的兜底方式：先 pnpm --filter @shop/api build，再直接跑编译产物。
       "name": "调试 NestJS（先构建）",
       "type": "node",
       "request": "launch",

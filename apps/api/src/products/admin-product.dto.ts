@@ -7,6 +7,7 @@ export class ProductFieldsDto {
   @Transform(trimText)
   @IsString()
   @Length(2, 80)
+  //！代表必填项，否则会报错。
   name!: string;
 
   @Transform(trimText)

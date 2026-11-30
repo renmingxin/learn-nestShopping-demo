@@ -5,6 +5,7 @@ import { DatabaseModule } from '../db/database.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { accessTokenTtlSeconds } from './browser-session.js';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { AuthService } from './auth.service.js';
         const audience = 'nest-shopping-web';
         return {
           secret,
-          signOptions: { algorithm: 'HS256', expiresIn: '1h', issuer, audience },
+          signOptions: { algorithm: 'HS256', expiresIn: accessTokenTtlSeconds, issuer, audience },
           verifyOptions: { algorithms: ['HS256'], issuer, audience },
         };
       },

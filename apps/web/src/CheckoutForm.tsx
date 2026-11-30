@@ -11,14 +11,14 @@ interface Address {
   address: string;
 }
 interface Props {
-  accessToken: string;
+  userId: string;
   estimate: number;
   onOrdered: (order: Order) => void;
   onBack: () => void;
 }
 
 /** 同一已挂载的表单持续复用请求键，直到一次结账得到成功响应。 */
-export function CheckoutForm({ accessToken, estimate, onOrdered, onBack }: Props) {
+export function CheckoutForm({ userId, estimate, onOrdered, onBack }: Props) {
   const requestId = useRef<string>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +31,7 @@ export function CheckoutForm({ accessToken, estimate, onOrdered, onBack }: Props
       requestId.current ??= crypto.randomUUID();
       const order = await apiRequest<Order>('/orders', {
         method: 'POST',
-        accessToken,
+        userId,
         body: JSON.stringify({ ...address, requestId: requestId.current }),
       });
       onOrdered(order);

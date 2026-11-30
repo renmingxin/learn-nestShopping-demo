@@ -39,7 +39,7 @@
 
 | 顺序 | 操作 | 入口 |
 | --- | --- | --- |
-| 1 | 把应用跑起来 | [启动指南](docs/03-startup-guide.md) |
+| 1 | 把应用跑起来 | [如何运行](#如何运行) |
 | 2 | 按标签启动、验证和修改 | 上面的阶段表 |
 | 3 | 关联产品规则、请求链和数据模型 | [产品文档](docs/01-PRD.md)与[架构说明](docs/02-architecture.md) |
 
@@ -47,12 +47,80 @@
 
 ## 如何运行
 
+先打开 Docker Desktop，在 PowerShell 进入项目根目录。`docker info` 能显示 `Server` 信息后就可以启动。
+
 ```powershell
-Copy-Item .env.example .env
-docker compose up -d --build --wait
+Set-Location 'H:/code/nest-shopping'
+docker info
 ```
 
-打开 [拾物商店](http://127.0.0.1:8080)，用自己的邮箱注册或者按本地样例登录管理员。已有 `.env` 时保留自己的配置。本地部署使用模拟支付。需要断点与热更新时，按[启动指南](docs/03-startup-guide.md)运行源码版。
+### 方式一 · 用 Docker 启动整个商城
+
+第一次体验购物流程时用这种方式。第一条命令只在 `.env` 缺失时复制样例，已有配置会保留。
+
+```powershell
+if (!(Test-Path '.env')) { Copy-Item '.env.example' '.env' }
+docker compose up -d --build --wait
+Invoke-RestMethod 'http://127.0.0.1:8080/api/health'
+```
+
+Compose 先启动 PostgreSQL。数据库就绪后，API 应用迁移、写入种子数据，再启动 NestJS。API 就绪后，Caddy 提供网页和 `/api` 入口。健康接口应返回 `success: true` 和 `data.status: "ok"`。
+
+打开 [拾物商店](http://127.0.0.1:8080)。用邮箱和 6 个字符的密码注册后，可以体验加购、下单和模拟支付。用样例配置启动时，管理员邮箱为 `admin@shop.test`，初始密码见根目录 `.env` 的 `ADMIN_PASSWORD`。
+
+### 方式二 · 用本机源码调试
+
+使用 `.node-version` 中的 Node.js 24.22.3 和 pnpm 12.23.0。PostgreSQL 由 Docker 运行，Vite 和 NestJS 在本机运行，方便看日志、改代码和打断点。
+
+```powershell
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+if (!(Test-Path 'apps/api/.env')) { Copy-Item 'apps/api/.env.example' 'apps/api/.env' }
+docker compose up -d --wait db
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+`db:generate` 根据 Schema 生成 Prisma Client，`db:migrate` 把表结构更新应用到 PostgreSQL，`db:seed` 写入用于练习的商品和管理员，`pnpm dev` 同时启动前后端。自定义过根目录 `.env` 的数据库端口或密码时，同步更新 `apps/api/.env` 的 `DATABASE_URL`。本机 API 的管理员配置也读取 `apps/api/.env`。
+
+打开 [开发版商城](http://127.0.0.1:5173)，或访问 [NestJS 健康接口](http://127.0.0.1:3000/api/health) 检查后端。需要分别看日志时，可在两个终端各运行 `pnpm dev:api` 和 `pnpm dev:web`。
+
+#### 开发版接口返回 502
+
+Vite 会把 5173 端口上的 `/api` 请求转发到本机 3000 端口。先打开 [NestJS 健康接口](http://127.0.0.1:3000/api/health)。如果无法连接，查看开发终端中 NestJS 的启动日志。Docker 版的 API 通过 8080 端口访问，启动 Docker 版后仍需运行本机 NestJS 才能使用 5173 的开发代理。
+
+如果启动日志提示 `does not provide an export named 'NestFactory'`，并确认 Console Ninja 改写了 NestJS 依赖，在编辑器里为当前工作区禁用该扩展，停止开发进程，然后在项目根目录恢复依赖并重启。
+
+```powershell
+pnpm install --frozen-lockfile --force
+pnpm dev
+```
+
+### 日常重启和停止
+
+- Docker 版在已有镜像时运行 `docker compose up -d --wait`。修改源码后，用 `docker compose up -d --build --wait` 重建镜像并启动。用 `docker compose ps` 查看状态，或用 `docker compose logs -f api` 跟踪后端日志。
+- 本机开发在依赖和数据库均已初始化后，先运行 `docker compose up -d --wait db`，再运行 `pnpm dev`。拉取含新迁移的代码后，在启动 `pnpm dev` 前执行 `pnpm db:generate` 和 `pnpm db:migrate`。
+- 用 `Ctrl+C` 停止本机开发进程，用 `docker compose stop` 停止容器。数据库数据保存在 Docker 卷里，下次启动可继续使用。
+
+更多端口配置、断点与排错见[启动指南](docs/03-startup-guide.md)。
+
+## 代码检查和格式化
+
+在项目根目录执行。ESLint 按 `eslint.config.mjs` 检查常见代码问题，Prettier 按 `prettier.config.mjs` 统一缩进、换行和引号。
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm lint` | 检查前端、后端、共享包和 JavaScript 脚本 |
+| `pnpm check` | 运行各应用原有的 TypeScript 类型检查 |
+| `pnpm format:check` | 列出格式不统一的文件 |
+| `pnpm exec prettier --write apps/api/src/main.ts` | 只格式化指定文件，把示例路径换成正编辑的文件 |
+| `pnpm format` | 格式化整个项目的手写代码和文档 |
+| `pnpm --filter @shop/api exec prisma format` | 用 Prisma 自带的格式化工具整理 `schema.prisma` |
+
+在 Trae 或 VS Code 中打开商城根目录。安装 `esbenp.prettier-vscode` 和 `dbaeumer.vscode-eslint` 后，用 `Shift+Alt+F` 格式化当前文件。要保存时自动格式化，在工作区设置开启 `editor.formatOnSave`，并将 Prettier 设为默认格式化工具。Prisma Schema 使用 `Prisma.prisma` 扩展。各阶段标签使用它们各自的依赖和命令。
 
 ## 按阶段切换
 

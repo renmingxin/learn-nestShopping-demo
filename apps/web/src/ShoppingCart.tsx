@@ -7,14 +7,14 @@ import { money } from './money';
 import { useCart } from './useCart';
 
 interface Props {
-  accessToken: string;
+  userId: string;
   onShowOrders: () => void;
   children: (add: (product: Product) => void) => ReactNode;
 }
 
 /** 把目录排版交给子组件，同时让目录详情和抽屉共同操作一份购物车。 */
-export function ShoppingCart({ accessToken, children, onShowOrders }: Props) {
-  const cart = useCart(accessToken);
+export function ShoppingCart({ userId, children, onShowOrders }: Props) {
+  const cart = useCart(userId);
   const [open, setOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
   const [order, setOrder] = useState<Order>();
@@ -72,7 +72,7 @@ export function ShoppingCart({ accessToken, children, onShowOrders }: Props) {
             <Button type="primary" className="add-product" onClick={showOrders}>查看我的订单</Button>
           </>
         ) : checkingOut ? (
-          <CheckoutForm accessToken={accessToken} estimate={cart.data?.totalCents ?? 0}
+          <CheckoutForm userId={userId} estimate={cart.data?.totalCents ?? 0}
             onOrdered={orderCreated} onBack={() => setCheckingOut(false)} />
         ) : (
           <Spin spinning={cart.loading}>

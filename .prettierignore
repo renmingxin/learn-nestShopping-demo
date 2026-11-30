@@ -1,0 +1,7 @@
+# 依赖和构建产物由工具维护，格式化保留手写源码和文档。
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+apps/api/src/generated/
+pnpm-lock.yaml

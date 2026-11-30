@@ -1,6 +1,6 @@
-/** 商品浏览页负责读取公开 API 并向用户展示查询结果。 */
+/** 商品浏览页展示应用壳加载的列表，并在用户点击时读取商品详情。 */
 import { Alert, Button, Card, Empty, Input, Modal, Select, Spin, Tag } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Product } from '@shop/contracts';
 import { apiRequest } from './api';
 import { money } from './money';
@@ -20,38 +20,31 @@ function ProductPhoto({ product }: { product: Product }) {
   return <div aria-hidden="true" className={'product-photo tile-' + (tile ?? 'none')} />;
 }
 
-/** 目录页展示列表和详情，让两个 HTTP 请求都能在 Network 面板看到。 */
-export function Catalog({ onAdd }: { onAdd: (product: Product) => void }) {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+interface CatalogProps {
+  products: Product[];
+  loading: boolean;
+  loadError?: string;
+  onAdd: (product: Product) => void;
+}
+
+/** 访客和登录后的目录视图使用同一份列表，分别处理点击商品后的动作。 */
+export function Catalog({ products, loading, loadError, onAdd }: CatalogProps) {
+  const [detailError, setDetailError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
   const [selected, setSelected] = useState<Product>();
   const [opening, setOpening] = useState('');
 
-  useEffect(() => {
-    // 丢弃卸载后的请求，避免切换页面或开发期 StrictMode 重跑时回写旧数据。
-    const controller = new AbortController();
-    void apiRequest<Product[]>('/products', { signal: controller.signal })
-      .then(setProducts)
-      .catch((cause: Error) => {
-        if (!controller.signal.aborted) setError(cause.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, []);
+  const error = detailError || loadError;
 
   /** 打开详情时读取当前价格和库存，处理列表展示后商品发生变化的情形。 */
   async function openProduct(slug: string) {
     setOpening(slug);
-    setError('');
+    setDetailError('');
     try {
       setSelected(await apiRequest<Product>('/products/' + encodeURIComponent(slug)));
     } catch (cause) {
-      setError((cause as Error).message);
+      setDetailError((cause as Error).message);
     } finally {
       setOpening('');
     }

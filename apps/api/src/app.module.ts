@@ -6,5 +6,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 
-@Module({ imports: [ProductsModule, AuthModule, CartModule, OrdersModule], controllers: [HealthController] })
+@Module({
+  imports: [ProductsModule, AuthModule, CartModule, OrdersModule],
+  controllers: [HealthController],
+})
 export class AppModule {}
