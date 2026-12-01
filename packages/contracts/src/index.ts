@@ -50,9 +50,12 @@ export interface AdminProduct extends Product {
   active: boolean;
 }
 
-/** 注册和登录返回相同形状，前端只需维护一种会话状态。 */
+/** 终端的登录和刷新响应。网页通过 HttpOnly Cookie 接收两种令牌。 */
 export interface AuthSession {
   accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  refreshExpiresIn: number;
   user: PublicUser;
 }
 

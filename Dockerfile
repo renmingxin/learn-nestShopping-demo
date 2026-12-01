@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 USER node
 WORKDIR /app/apps/api
 EXPOSE 3000
-CMD ["sh", "-c", "pnpm db:migrate && node dist/db/seed.js && exec node dist/main.js"]
+CMD ["sh", "-c", "pnpm db:migrate && node dist/database/seed.js && exec node dist/main.js"]
 
 # Vite 的构建过程只在构建阶段运行。Caddy 镜像只带网页产物和代理配置。
 FROM dependencies AS web-build

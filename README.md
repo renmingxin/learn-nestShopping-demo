@@ -22,6 +22,33 @@
 | `apps/api/prisma` | 数据模型和迁移历史 | 54329（数据库的本机端口） |
 | `docker` | Caddy 静态站点与反向代理 | 8080（容器版网页） |
 
+## 源码目录
+
+```text
+apps/web/src/
+├── main.tsx                React 挂载与全站主题
+├── app/                    页面组合与全局样式
+├── features/
+│   ├── auth/               登录弹窗与会话恢复
+│   ├── catalog/            商品目录、详情与配图
+│   ├── cart/               购物车与结账表单
+│   ├── orders/             我的订单与订单操作
+│   └── admin/              商品管理界面
+└── shared/                 HTTP 客户端与金额格式化
+
+apps/api/src/
+├── main.ts                 应用启动、全局管道、拦截器与过滤器
+├── app.module.ts           注册各业务模块
+├── modules/                auth、cart、health、orders、products
+├── database/               Prisma 连接、事务重试与种子脚本
+├── common/                 跨模块复用的过滤器、拦截器与校验辅助
+└── generated/              Prisma 根据 Schema 生成的客户端
+```
+
+阅读后端时，从 `modules/<业务>/` 下的 Controller 开始，跟进同目录的 Service，再看调用的 Prisma 查询。请求校验写在各业务的 `dto/`。按接口找代码可用[源码导航](docs/02-architecture.md#源码导航)。
+
+以上是当前主线目录。分阶段学习时，文件路径以对应 Git 标签和阶段文档为准。
+
 ## 分阶段学习路线
 
 | 阶段 | 主题 | 新概念 | 可运行效果 | 标签 |
@@ -77,7 +104,7 @@ node --version
 pnpm --version
 pnpm install --frozen-lockfile
 if (!(Test-Path 'apps/api/.env')) { Copy-Item 'apps/api/.env.example' 'apps/api/.env' }
-docker compose up -d --wait db
+docker compose up -d --wait db redis
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
@@ -102,10 +129,14 @@ pnpm dev
 ### 日常重启和停止
 
 - Docker 版在已有镜像时运行 `docker compose up -d --wait`。修改源码后，用 `docker compose up -d --build --wait` 重建镜像并启动。用 `docker compose ps` 查看状态，或用 `docker compose logs -f api` 跟踪后端日志。
-- 本机开发在依赖和数据库均已初始化后，先运行 `docker compose up -d --wait db`，再运行 `pnpm dev`。拉取含新迁移的代码后，在启动 `pnpm dev` 前执行 `pnpm db:generate` 和 `pnpm db:migrate`。
+- 本机开发在依赖和数据库均已初始化后，先运行 `docker compose up -d --wait db redis`，再运行 `pnpm dev`。本机 Redis 默认地址为 `redis://127.0.0.1:63799`，可在 `apps/api/.env` 设置 `REDIS_URL`。拉取含新迁移的代码后，在启动 `pnpm dev` 前执行 `pnpm db:generate` 和 `pnpm db:migrate`。
 - 用 `Ctrl+C` 停止本机开发进程，用 `docker compose stop` 停止容器。数据库数据保存在 Docker 卷里，下次启动可继续使用。
 
 更多端口配置、断点与排错见[启动指南](docs/03-startup-guide.md)。
+
+## 登录会话
+
+认证现使用十五分钟 Access Token、最长七天 Refresh Token 和 Redis 会话。升级后需要重新登录。刷新令牌每次使用都会轮换，退出删除当前会话，旧 JWT 随后无法访问受保护接口。完整步骤和关键代码见 [JWT 有状态认证学习手册](docs/JWT有状态认证学习手册.md)。
 
 ## 代码检查和格式化
 
@@ -138,6 +169,7 @@ git switch main
 - [重启后的启动顺序与排错](docs/03-startup-guide.md)
 - [产品需求文档](docs/01-PRD.md)
 - [请求与数据设计](docs/02-architecture.md)
+- [JWT 有状态认证学习手册](docs/JWT有状态认证学习手册.md)
 - [选版与端到端验收记录](overview.md)
 <!-- overview-links -->
 - [阶段 0 · 工程与 HTTP](docs/stage-00-foundation.md)

@@ -1,4 +1,4 @@
-# Caddy、API 和 PostgreSQL 通过 Compose 服务名通信。外露端口只监听回环地址。
+# Compose 服务名用于容器间通信，本机开发端口只监听回环地址。
 services:
   db:
     image: postgres:19.0
@@ -11,7 +11,21 @@ services:
     volumes:
       - shop-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      # 初始化阶段的临时 PostgreSQL 只监听 Unix socket，API 需要真正可用的 TCP 端口。
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop", "-d", "shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.12.0-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-63799}:6379"
+    volumes:
+      - session-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 3s
       retries: 20
@@ -25,10 +39,13 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD:-shop_dev}@db:5432/shop
       JWT_SECRET: ${JWT_SECRET:-}
+      REDIS_URL: redis://redis:6379
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -49,3 +66,4 @@ services:
 # 卷独立于容器，重建容器后仍保留迁移和数据。
 volumes:
   shop-data:
+  session-data:

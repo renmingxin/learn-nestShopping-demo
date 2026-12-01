@@ -3,9 +3,10 @@ import 'reflect-metadata';
 import { loadEnvFile } from 'node:process';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
-import { ApiResponseInterceptor } from './common/api-response.interceptor.js';
-import { HttpExceptionFilter } from './common/http-exception.filter.js';
+import { ApiResponseInterceptor } from './common/interceptors/api-response.interceptor.js';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 
 /** 统一挂载 /api，使浏览器在开发和容器环境始终使用同一组路径。 */
 async function bootstrap() {
@@ -18,20 +19,28 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
-  //全局拦截器 成功结果和请求异常都在全局处理，各控制器只负责自己返回的业务数据。
+  // 中间件解析请求头，认证 Guard 可以直接读取 request.cookies。
+  app.use(cookieParser());
+  // 成功拦截器包装控制器返回的业务数据。
   app.useGlobalInterceptors(new ApiResponseInterceptor());
-  //全局过滤器 处理所有 HTTP 请求，确保 HTTP 输入在运行时才出现。未知字段使请求失败，并避免错误响应回显输入值。
-  app.useGlobalFilters(new HttpExceptionFilter(app.getHttpAdapter()));
-  //全局管道 处理所有 HTTP 请求，确保 HTTP 输入在运行时才出现。未知字段使请求失败，并避免错误响应回显输入值。
-  app.useGlobalPipes(new ValidationPipe({
-    transform: true,//自动转换输入值为指定类型。
-    whitelist: true,//自动移除未知字段。
-    forbidNonWhitelisted: true,//拒绝未知字段。
-    validationError: { target: false, value: false },//验证错误，不返回目标对象和值，只返回错误信息。
-  }));
-  app.enableShutdownHooks();//在应用关闭时，等待所有异步操作完成。
-  //如果未指定主机，默认监听所有 IP 地址。
-  await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1');
+  // 异常过滤器统一输出错误状态码和响应体。
+  app.useGlobalFilters(new HttpExceptionFilter());
+  // 校验管道在调用控制器前构造并校验 DTO。
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      validationError: { target: false, value: false },
+    }),
+  );
+  // 让 Nest 在进程关闭时执行 Prisma 等模块的清理方法。
+  app.enableShutdownHooks();
+  // 本机调试默认监听回环地址，容器通过 HOST 指定监听地址。
+  await app.listen(
+    Number(process.env.PORT ?? 3000),
+    process.env.HOST ?? '127.0.0.1',
+  );
 }
 
 await bootstrap();

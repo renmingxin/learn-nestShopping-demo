@@ -18,14 +18,14 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 
 用普通邮箱和 6 个字符的密码注册可体验顾客流程。示例环境的管理员是 `admin@shop.test`，密码读取根目录的 `.env` 中的 `ADMIN_PASSWORD`。种子脚本只创建缺失的管理员，重启会保留原密码。
 
-## 方式二 · 只容器化数据库，用源码调试
+## 方式二 · 容器运行 PostgreSQL 和 Redis，用源码调试
 
 新开终端在仓库根目录执行。前两处配置分别用于 Compose 和本机 API，首次复制后可自行调整。
 
 ```powershell
 pnpm install --frozen-lockfile
 Copy-Item apps/api/.env.example apps/api/.env
-docker compose up -d --wait db
+docker compose up -d --wait db redis
 pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
@@ -34,13 +34,14 @@ pnpm dev
 
 打开 [开发版商城](http://127.0.0.1:5173)。本机调试可在两个终端分别运行 `pnpm dev:api` 和 `pnpm dev:web`。已有 `apps/api/.env` 时合并 `JWT_SECRET` 与管理员设置和数据库端口，保留自己的数据库连接串。
 
-当前主线登录后由浏览器保存一小时的会话 Cookie。刷新页面时前端访问 `/api/auth/me` 恢复用户资料，退出后浏览器清除 Cookie。开发版 5173 和容器版 8080 分别登录。查看历史阶段时，以对应标签中的启动指南为准。
+当前主线的 Access Token 有效期十五分钟，Refresh Token 最长七天。Redis 保存会话及刷新令牌摘要。页面刷新时查询 `/api/auth/me`，访问令牌失效时前端自动调用 `/api/auth/refresh`，成功后重试一次。退出会删除 Redis 会话并清除两个 Cookie。升级后重新登录一次。开发版 5173 和容器版 8080 分别登录。查看历史阶段时，以对应标签中的启动指南为准。
 
 ## 服务和验证
 
 | 服务 | 本机环境 | 容器版 |
 | --- | --- | --- |
 | PostgreSQL | 127.0.0.1:54329 | Compose 内是 `db:5432` |
+| Redis | 127.0.0.1:63799 | Compose 内是 `redis:6379` |
 | NestJS API | 127.0.0.1:3000 | Compose 内是 `api:3000` |
 | 店面 | 127.0.0.1:5173（Vite） | 127.0.0.1:8080（Caddy） |
 
@@ -53,7 +54,7 @@ pnpm db:generate
 pnpm --filter @shop/api build
 ```
 
-停止正在占用 3000 的本机 API，在 VS Code 中选择「调试 NestJS（先构建）」，在 `apps/api/src/orders/orders.service.ts` 打断点并发起一次结账。
+停止正在占用 3000 的本机 API，在 VS Code 中选择「调试 NestJS（先构建）」，在[订单服务](../apps/api/src/modules/orders/orders.service.ts)打断点并发起一次结账。
 
 ## 切换阶段与排错
 
