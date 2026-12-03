@@ -18,13 +18,19 @@ services:
       retries: 20
 
   redis:
+    # 专门保存登录会话，用户/商品/订单等持久业务数据仍放在 PostgreSQL。
     image: redis:8.12.0-alpine
+    # AOF 记录写命令；always 每次写入同步落盘，便于观察常规重启后会话恢复。
+    # 这是偏重演示持久化的设置，代价是额外磁盘写入；它不会把 Redis 变成业务数据库。
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
     ports:
+      # 63799 供本机源码 API 使用；容器内部互访继续使用服务名 redis 和 6379。
       - "127.0.0.1:${REDIS_PORT:-63799}:6379"
     volumes:
+      # 具名卷保留 AOF 等数据，普通重建容器不会清除登录会话。
       - session-data:/data
     healthcheck:
+      # Compose 等待 Redis 能响应 PING，避免 API 在依赖尚未准备好时就开始连接。
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 3s
@@ -38,7 +44,9 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgresql://shop:${POSTGRES_PASSWORD:-shop_dev}@db:5432/shop
+      # 从根目录 .env 读取，至少 32 字符；同一环境的 API 实例必须使用相同签名密钥。
       JWT_SECRET: ${JWT_SECRET:-}
+      # 容器通过 Compose 网络和服务名通信，127.0.0.1 在容器中指的是容器自己。
       REDIS_URL: redis://redis:6379
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -46,6 +54,7 @@ services:
       db:
         condition: service_healthy
       redis:
+        # 会话服务是认证必需依赖，不能在 Redis 不可用时跳过检查放行请求。
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -66,4 +75,5 @@ services:
 # 卷独立于容器，重建容器后仍保留迁移和数据。
 volumes:
   shop-data:
+  # 删除此卷会丢失 Redis 会话，用户需要重新登录；PostgreSQL 业务数据使用另一个卷。
   session-data:
