@@ -59,6 +59,7 @@ export function getBrowserSessionCookie(
     options: {
       // JS 无法直接读取 Cookie，减少 XSS 直接窃取令牌的途径；它并不能消除 XSS 本身。
       httpOnly: true,
+      // 仅在 HTTPS 下传输，避免明文泄露。
       secure,
       // Lax 缓解跨站请求携带 Cookie 的风险，配合来源检查和自定义模式头使用。
       sameSite: 'lax',
