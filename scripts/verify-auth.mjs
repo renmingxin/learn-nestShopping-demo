@@ -184,6 +184,7 @@ try {
     json: credentials,
   });
   assert.ok(user.id && !user.accessToken && !user.refreshToken);
+  // 场景十：检查 Set-Cookie 头是否符合 HttpOnly 和 SameSite=Lax 规范。
   let cookies = browser.headers.getSetCookie();
   assert.equal(cookies.length, 2);
   assert.ok(
