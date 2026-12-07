@@ -200,6 +200,7 @@ try {
     cookie.startsWith('shop_refresh_'),
   );
   assert.ok(refreshCookie);
+  // 场景十一：检查 Refresh Cookie 能正常工作，不会被浏览器删除。
   sessions.push(claims(refreshCookie.split(';')[0].split('=')[1]).sid);
   await request('/auth/me', { headers: { ...headers, Cookie: cookieHeader } });
   // 页面记录的用户与 Cookie 身份不一致时拒绝，防止切换账号后旧页面提交到新账号。
